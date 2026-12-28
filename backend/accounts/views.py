@@ -9,16 +9,16 @@ from .serializers import LoginSerializer
 
 
 class HealthView(APIView):
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
 
     def get(self, request):
         return Response({"status": "ok"})
 
 
 class LoginView(APIView):
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -29,19 +29,24 @@ class LoginView(APIView):
             password=serializer.validated_data["password"],
         )
         if user is None:
-            return Response({"detail": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response(
+                {"detail": "Invalid credentials"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
         instance, token = AuthToken.objects.create(user)
         return Response({"token": token, "expires_at": instance.expiry})
 
 
 class MeView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     def get(self, request):
         user = request.user
-        return Response({
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-            "display_name": user.get_full_name() or user.username or user.email,
-        })
+        return Response(
+            {
+                "id": user.id,
+                "email": user.email,
+                "username": user.username,
+                "display_name": user.get_full_name() or user.username or user.email,
+            }
+        )
