@@ -18,6 +18,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "knox",
     "accounts",
+    "consent",
+    "verification",
 ]
 
 MIDDLEWARE = [
