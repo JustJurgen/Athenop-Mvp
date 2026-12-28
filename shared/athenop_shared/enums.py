@@ -1,5 +1,6 @@
 from enum import StrEnum
 
+
 class Purpose(StrEnum):
     CARE = "CARE"
     SECOND_OPINION = "SECOND_OPINION"
