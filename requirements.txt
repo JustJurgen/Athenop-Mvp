@@ -1,0 +1,21 @@
+# AthenOp MVP - pinned dependencies (Python 3.12+)
+Django==5.2.20
+argon2-cffi==25.1.0
+dj-database-url==3.2.0
+django-cors-headers==4.9.0
+django-rest-knox==6.0.0
+djangorestframework==3.18.3
+flet-cli==1.2.3
+flet-web==1.2.3
+flet==1.2.3
+fpdf2==2.9.0
+httpx==0.29.0
+packaging==26.4
+pydantic==2.14.4
+pytest-asyncio==1.5.0
+pytest-django==4.14.0
+pytest==9.2.0
+ruff==0.17.8
+segno==1.6.6
+uvicorn==0.58.0
+whitenoise==6.12.0

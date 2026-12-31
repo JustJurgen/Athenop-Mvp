@@ -1,0 +1,33 @@
+{% extends "website/base.html" %}
+{% block title %}About and contact{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>About AthenOp</h2>
+        <p class="sub">Health data belongs to the person, not to a hospital, a vendor or a government. AthenOp returns control of medical identity and sharing to the patient, including where money, connectivity or capacity is missing.</p>
+        <p style="color:var(--muted)">AthenOp is an early-stage initiative from Leuven, Belgium, led by founder Jurgen Paulus. Belgium is the launch market; the Netherlands and France are expansion markets, each subject to Belgian pilot evidence and local review. The venture lead, technical architect, clinic product lead, privacy counsel and a part-time clinical safety adviser are the roles the pilot needs.</p>
+        <p style="color:var(--muted)">We are not another electronic health record, and we are not a chain looking for a use. We are the missing identity, consent and portable evidence layer, and the proof at the moment a clinician does not have the file.</p>
+        <div class="note info" style="margin-top:16px">This demonstration uses fictional data only. Nothing here is a legal opinion, a clinical claim or a regulatory authorisation.</div>
+      </div>
+      <div class="card" id="enquiry">
+        <h3>Pilot, partner or investor enquiry</h3>
+        {% if messages %}
+          <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+        {% endif %}
+        <form method="post" action="{% url 'website:enquiry' %}" class="enquiry" novalidate>
+          {% csrf_token %}
+          {% for field in form %}
+            {% if field.name == 'website' %}<div class="hp"><label>Website<input type="text" name="{{ field.name }}" tabindex="-1" autocomplete="off" aria-hidden="true"></label></div>
+            {% elif field.name == 'message' %}<label class="full">{{ field.label }} {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}{{ field }}{% if field.errors %}<span class="err">{{ field.errors.0 }}</span>{% endif %}</label>
+            {% else %}<label>{{ field.label }} {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}{{ field }}{% if field.errors %}<span class="err">{{ field.errors.0 }}</span>{% endif %}</label>{% endif %}
+          {% endfor %}
+          <div class="full"><button class="btn primary" type="submit">Send enquiry</button></div>
+          <p class="full" style="color:var(--muted); font-size:13px; margin:0">We store your message to reply to it. We never ask for health data. Five messages per hour per connection.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

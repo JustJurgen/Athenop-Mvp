@@ -1,0 +1,31 @@
+{% extends "website/base.html" %}
+{% block title %}Technology{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h2>Technology</h2>
+    <p class="sub">A small, auditable system: one Django application, one Flet app for web, iOS and Android, one shared contract package.</p>
+    <div class="grid c3">
+      <div class="card"><div class="ico">▣</div><h3>Backend</h3><p>Python 3.12, Django LTS with Django REST Framework, knox tokens, Argon2. A modular monolith: accounts, organisations, patients, documents, consent, verification, audit. Business rules live in services; one action, one transaction, one audit event.</p></div>
+      <div class="card"><div class="ico">▤</div><h3>App</h3><p>Flet (Flutter) for browser, iOS and Android from one Python code base. The app talks only to the JSON API and never contains Django code or a database driver. Each session holds its own token in memory.</p></div>
+      <div class="card"><div class="ico">≡</div><h3>Data</h3><p>PostgreSQL in production (SQLite for the local demo). UUID keys, constraints in the database, document bytes in private storage with a SHA-256 checksum.</p></div>
+    </div>
+    <div class="two" style="margin-top:36px">
+      <div>
+        <h3>Roadmap, in order</h3>
+        <ol class="steps">
+          <li><b>Camera scanning</b><span>Replace pasting with scanning, after the paste flow is proven.</span></li>
+          <li><b>FHIR adapter</b><span>One pilot-agreed resource exchange in a test environment. Never a direct link to another hospital's database.</span></li>
+          <li><b>Identity assurance</b><span>An adapter boundary for notified eIDs and the EUDI Wallet, after counsel confirms the intended use.</span></li>
+          <li><b>Evidence anchoring</b><span>Minimised evidence hashes on a public ledger, after internal audit and privacy review. Never medical content, identifiers, QR secrets or tokens.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Design decisions recorded</h3>
+        <p>Each important choice is a one-page decision record in the repository: stack, first document type, who shows the QR code, consent meaning, clinic-patient links, identity verification, encryption, FHIR version, evidence anchoring, app distribution and document origin.</p>
+        <p style="margin-top:10px"><a class="btn ghost" href="{% url 'website:security' %}">Read the security page</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

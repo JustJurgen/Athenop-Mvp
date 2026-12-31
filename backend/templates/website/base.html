@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AthenOp: patient-controlled permission for one health document, one clinician, one purpose and one period. Every step leaves a record the patient can see.">
+  <meta name="referrer" content="same-origin">
+  <title>{% block title %}Home{% endblock %} - {{ SITE.name }}</title>
+  <link rel="icon" href="{% static 'website/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'website/site.css' %}">
+  <script src="{% static 'website/site.js' %}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+{% if SITE.demo_mode %}<div class="demo-strip" role="status">{{ SITE.demo_banner }}</div>{% endif %}
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="{% url 'website:home' %}" aria-label="{{ SITE.name }} home"><span class="mark" aria-hidden="true">+</span>{{ SITE.name }}</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mainnav">Menu</button>
+    <nav class="main" id="mainnav" aria-label="Main">
+      <a href="{% url 'website:how_it_works' %}" {% if active == 'how' %}aria-current="page"{% endif %}>How it works</a>
+      <a href="{% url 'website:for_clinics' %}" {% if active == 'clinics' %}aria-current="page"{% endif %}>For clinics</a>
+      <a href="{% url 'website:security' %}" {% if active == 'security' %}aria-current="page"{% endif %}>Security &amp; privacy</a>
+      <a href="{% url 'website:technology' %}" {% if active == 'technology' %}aria-current="page"{% endif %}>Technology</a>
+      <a href="{% url 'website:funding' %}" {% if active == 'funding' %}aria-current="page"{% endif %}>Investors &amp; funding</a>
+      <a href="{% url 'website:about' %}" {% if active == 'about' %}aria-current="page"{% endif %}>About &amp; contact</a>
+      <a class="cta" href="{% url 'website:demo' %}" {% if active == 'demo' %}aria-current="page"{% endif %}>Try the demo</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <strong style="color:#fff">{{ SITE.name }}</strong><br>
+      {{ SITE.tagline }}<br>
+      <span style="font-size:13px">Version {{ SITE.version }} · Built in Leuven, Belgium · Launch market: Belgium; expansion: the Netherlands and France.</span>
+    </div>
+    <div>
+      {% if SITE.demo_mode %}<span style="color:#ffe9a8">All demonstration data is fictional. Not for clinical use.</span><br>{% endif %}
+      <a href="{% url 'website:security' %}">Security &amp; privacy</a> ·
+      <a href="{% url 'website:funding' %}">Investors &amp; funding</a> ·
+      <a href="{% url 'website:about' %}">Contact</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

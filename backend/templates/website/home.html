@@ -1,0 +1,82 @@
+{% extends "website/base.html" %}
+{% block title %}Patient-controlled permission for health documents{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div class="pill-row">
+      <span class="badge info">Belgium first</span>
+      <span class="badge info">EHDS-ready direction</span>
+      <span class="badge ok">Deny by default</span>
+      <span class="badge orange">Working MVP, fictional data</span>
+    </div>
+    <h1>One document. One clinician. One purpose. One period. The patient decides.</h1>
+    <p class="lead">AthenOp is a patient-controlled identity, consent and evidence layer. It sits beside existing hospital and clinic systems and never replaces them. A patient approves exactly one document for exactly one clinician; the clinician verifies that permission with a one-time QR code; every step leaves a record the patient can see and revoke.</p>
+    <div class="actions">
+      <a class="btn primary" href="{% url 'website:demo' %}">Try the 5-minute demo</a>
+      <a class="btn secondary" href="{% url 'website:for_clinics' %}">For clinics and pilots</a>
+      <a class="btn secondary" href="{% url 'website:funding' %}">Investors &amp; public funding</a>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <h2>The file exists. It is not available at the moment of the decision.</h2>
+    <p class="sub">Records sit in GP systems, hospitals, pharmacies and national portals that do not talk to each other. A shared server is a breach target, and a log that one operator can rewrite is not evidence. Patients, clinicians and privacy officers each lose something.</p>
+    <div class="grid c3">
+      <div class="card"><div class="ico">◉</div><h3>For patients</h3><p>See who asks, why, for which document and until when. Approve or decline with one tap. Revoke at any time and know the next check is refused.</p></div>
+      <div class="card"><div class="ico">✚</div><h3>For clinicians</h3><p>Request one item for one purpose, verify with a one-time code, and receive only the permitted item. No wallet to install, no browsing of a whole file.</p></div>
+      <div class="card"><div class="ico">⚙</div><h3>For privacy officers</h3><p>An append-only trail of every request, decision, check and refusal, with the exact reason. Even we cannot edit it: the database refuses.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt">
+  <div class="wrap">
+    <h2>How one permission works</h2>
+    <p class="sub">The whole journey takes under five minutes in the demo and is the same in a pilot.</p>
+    <div class="two">
+      <ol class="steps">
+        <li><b>A clinician asks for one document</b><span>Purpose and expiry are mandatory. The clinic must be linked to the patient, or the request is refused and audited.</span></li>
+        <li><b>The patient decides</b><span>Approve, decline or cancel. Approval creates exactly one permission with exactly this scope. Nothing else is shared.</span></li>
+        <li><b>The clinician verifies a one-time code</b><span>The server re-checks the current permission, the clinician, the clinic and the document's checksum before anything is shown.</span></li>
+        <li><b>The patient can revoke at any time</b><span>Revocation takes effect immediately. The next check is denied, even if the code is still fresh.</span></li>
+      </ol>
+      <div>
+        <div class="card tint">
+          <h3>Three answers, never a guess</h3>
+          <p><span class="badge ok">VERIFIED</span> every check passed; only the permitted item is returned.</p>
+          <p><span class="badge no">DENIED</span> a check failed; no protected content leaves the server.</p>
+          <p><span class="badge wait">UNKNOWN</span> the service could not decide. The screen never says "verified" unless the server answer is exactly that.</p>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h3>Built and tested, not just designed</h3>
+          <ul class="check-list">
+            <li><b>102 automated tests</b><span>including every refused path: anonymous, wrong clinic, other patient, replay, expired, revoked, changed document, service down.</span></li>
+            <li><b>Append-only audit at the database level</b><span>UPDATE and DELETE are refused by triggers, not only by the application.</span></li>
+            <li><b>Tokens stored hashed, one-time, five minutes</b><span>The QR code contains a random token and nothing else.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <h2>Why now</h2>
+    <p class="sub">The European Health Data Space makes consent evidence and interoperability a dated duty for providers. Most small and mid-sized clinics will not build that evidence layer themselves.</p>
+    <div class="timeline">
+      <div><b>26 March 2027</b><span>General application</span><p>National authorities and access bodies in place.</p></div>
+      <div><b>26 March 2028</b><span>EHR system duties</span><p>Obligations for EHR systems begin.</p></div>
+      <div><b>26 March 2029</b><span>Priority category 1</span><p>Patient summary, ePrescription and dispensation exchangeable.</p></div>
+      <div><b>26 March 2031</b><span>Priority category 2</span><p>Images, laboratory results and discharge reports.</p></div>
+    </div>
+    <p style="margin-top:22px; font-size:13px; color:var(--muted)">Dates follow Regulation (EU) 2025/327 as understood in October 2026. Re-check the Official Journal before a contract cites a date.</p>
+    <div class="actions" style="margin-top:22px">
+      <a class="btn ghost" href="{% url 'website:technology' %}">Our architecture and roadmap</a>
+      <a class="btn ghost" href="{% url 'website:funding' %}">Funding routes for Flanders and Europe</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

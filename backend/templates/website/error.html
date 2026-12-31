@@ -1,0 +1,9 @@
+{% extends "website/base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<section class="block"><div class="wrap">
+  <h2>{% if status == 404 %}We could not find that page{% elif status == 403 %}That is not allowed{% elif status == 429 %}Too many requests{% else %}Something went wrong{% endif %}</h2>
+  <p class="sub">The address may have changed, or you may not have access. Nothing about other people's records is ever revealed by an error.</p>
+  <a class="btn primary" href="{% url 'website:home' %}">Back to the home page</a>
+</div></section>
+{% endblock %}

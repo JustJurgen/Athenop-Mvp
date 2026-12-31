@@ -1,0 +1,11 @@
+# Adds HTTPS with Caddy for the public demo server (ports 80/443).
+services:
+  caddy:
+    image: docker.io/library/caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy_data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on: [web, app]
+volumes:
+  caddy_data: {}
