@@ -1,30 +1,15 @@
-# ADR 0001: MVP Stack Decision
+# ADR-0001: Python stack - Django backend, Flet app, shared contract package
 
-- **Date:** 28 December 2026
-- **Status:** Accepted
-- **Participants:** Product/Architecture Lead + Dev 1, 2, 3
+- **Status**: accepted (December 2026)
+- **Deciders**: product lead
 
 ## Decision
-
-For the AthenOp MVP we use Python only:
-
-- **Backend:** Django + Django REST Framework (DRF)
-- **Frontend:** Flet (web app via Uvicorn)
-- **Shared code:** `athenop_shared` Python package (Pydantic, StrEnum, httpx)
-- **Database:** PostgreSQL 16+
-- **File storage:** Private S3-compatible storage (MinIO locally)
-- **Containers:** Podman (rootless) + compose
-- **Authentication:** django-rest-knox + Argon2
-- **Tests/quality:** pytest + pytest-django, factory_boy, Ruff
+One code base in Python 3.12: Django LTS + Django REST Framework for the API and the public website; Flet (Flutter) for the app on web, iOS, Android and desktop; a small shared package `athenop_shared` with the enums, pure rules, view models, Pydantic schemas and the async API client.
 
 ## Why
-
-- One language for the whole team speeds up MVP development.
-- Django provides secure auth, admin, models and APIs out of the box.
-- Flet lets us build screens in pure Python without HTML/JS.
-- FHIR and Hedera adapters follow later (phase 2).
+Three developers can build and review one language. The same Flet code runs in the browser (served as ASGI, no CDN) and is packaged for iOS and Android, which is what the first demo needs. Business rules live in one place and are tested as pure functions.
 
 ## Consequences
-
-- No Rust/Dioxus, Axum or SQLite on-device in this phase.
-- All fields and statuses are defined in `shared/` first before backend/frontend use them.
+- The app depends only on `flet`, `httpx`, `segno` and `athenop_shared`; it never imports Django or a database driver (T22).
+- The mobile app deliberately avoids compiled packages (no pydantic-core): the app parses JSON with standard-library dataclasses, and the backend validates with Pydantic. A contract test keeps both in step (T23).
+- A later Rust/Dioxus/Axum implementation can keep the same JSON contract.

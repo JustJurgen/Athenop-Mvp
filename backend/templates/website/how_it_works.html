@@ -1,0 +1,35 @@
+{% extends "website/base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h2>How it works, step by step</h2>
+    <p class="sub">Nine steps from "the clinician asks" to "the patient revokes". If anything is uncertain, AthenOp does not disclose the protected item.</p>
+    <div class="two">
+      <ol class="steps">
+        <li><b>Clinician signs in through a clinic account</b><span>Active membership required. The clinician is offered only patients linked to that clinic.</span></li>
+        <li><b>AthenOp checks five things before saving anything</b><span>Clinician active, membership active, clinic active, patient linked to the clinic, document belongs to the patient. A refusal is audited; no request row is created.</span></li>
+        <li><b>The patient sees the request</b><span>Who is asking, from which clinic, which document, for what purpose and until when.</span></li>
+        <li><b>The patient decides</b><span>Approve, decline or cancel, inside one transaction. A decided request can never be changed again.</span></li>
+        <li><b>Approval creates exactly one permission</b><span>With the exact scope and expiry of the request. Decline creates nothing.</span></li>
+        <li><b>The patient shows a one-time code</b><span>A random token, stored only as a hash, valid for five minutes. The QR code contains no patient data.</span></li>
+        <li><b>The clinician verifies it</b><span>The server re-checks everything in one locked transaction: the code, the permission, the time window, the clinician, the clinic membership and the document's checksum.</span></li>
+        <li><b>Only the permitted item is returned</b><span>On VERIFIED the clinician sees one document and can download it after another live check. On DENIED or UNKNOWN nothing is returned.</span></li>
+        <li><b>The patient reviews and can revoke</b><span>Every event is in the activity list. Revoke takes effect immediately; the next check is denied.</span></li>
+      </ol>
+      <div>
+        <div class="card tint"><h3>Guardrails that are code, not policy</h3>
+          <ul class="check-list">
+            <li><b>Deny by default</b><span>Every endpoint authenticates, checks role, organisation and ownership, then consent.</span></li>
+            <li><b>404 instead of 403 for other people's records</b><span>The answer never reveals whether another patient's record exists.</span></li>
+            <li><b>Status fields are never trusted alone</b><span>Time, revocation, scope and the one-time code are re-checked inside the same transaction.</span></li>
+            <li><b>Checksums are not signatures</b><span>A SHA-256 proves the file is unchanged since upload. It does not prove who wrote it, and the screen says so.</span></li>
+          </ul>
+        </div>
+        <div class="card" style="margin-top:14px"><h3>What the patient sees</h3><p>A timeline: who asked, what was decided, every check and its outcome. The list cannot be edited, not even by AthenOp.</p>
+        <p style="margin-top:8px"><a class="btn primary" href="{% url 'website:demo' %}">Run the demo yourself</a></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

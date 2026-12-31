@@ -1,0 +1,33 @@
+{% extends "website/base.html" %}
+{% block title %}For clinics{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h2>For clinics, practices and out-of-hours services</h2>
+    <p class="sub">AthenOp complements your record system and the Belgian and European networks. It is the proof at the moment a clinician needs one specific item that is not in front of them.</p>
+    <div class="grid c3">
+      <div class="card"><h3>1. Synthetic pilot</h3><p>Four to eight weeks with fictional data at your site, in your working languages. We measure comprehension, replay, refusal and audit reconstruction together with your privacy officer.</p></div>
+      <div class="card"><h3>2. Staff onboarding</h3><p>Clinicians get a clinic account with an active membership. Clinic admins see their own clinic's events only. No software to install: the clinician verifies in a browser or the mobile app.</p></div>
+      <div class="card"><h3>3. Integration, when justified</h3><p>An adapter boundary for one agreed FHIR resource with your system partner. We never connect directly to another hospital's database.</p></div>
+    </div>
+    <div class="two" style="margin-top:36px">
+      <div>
+        <h3>What a pilot measures</h3>
+        <ul class="check-list">
+          <li><b>Issuance and verification time</b><span>Compared with your current way of checking a document.</span></li>
+          <li><b>Staff willingness to repeat the workflow</b><span>And where the screen gets in the way.</span></li>
+          <li><b>Patient comprehension</b><span>Can people say who asked, for what, and until when?</span></li>
+          <li><b>Failed-request handling</b><span>Missing, revoked, expired, stale and wrong-patient cases.</span></li>
+          <li><b>Audit effort</b><span>How long it takes your privacy officer to rebuild one event from the log.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Before any real patient data</h3>
+        <p>GDPR roles and lawful basis reviewed. A DPIA where required. Professional confidentiality and patient matching agreed with your counsel. An independent security review. A pilot contract with responsibilities and incident escalation.</p>
+        <p style="margin-top:10px">AthenOp does not diagnose, does not give medication advice and is not a medical device in this version.</p>
+        <p style="margin-top:12px"><a class="btn primary" href="{% url 'website:about' %}#enquiry">Request a pilot conversation</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

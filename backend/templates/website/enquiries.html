@@ -1,0 +1,10 @@
+{% extends "website/base.html" %}
+{% block title %}Enquiries{% endblock %}
+{% block content %}
+<section class="block"><div class="wrap">
+  <h2>Pilot and partner enquiries</h2>
+  <p class="sub">Visible to staff only.</p>
+  <div class="table-scroll"><table class="data"><thead><tr><th>Received</th><th>Organisation</th><th>Name</th><th>Role</th><th>Interest</th><th>Email</th><th>Message</th></tr></thead>
+  <tbody>{% for i in items %}<tr><td>{{ i.created_at|date:"d M Y H:i" }}</td><td><b>{{ i.organisation }}</b></td><td>{{ i.name }}</td><td>{{ i.role }}</td><td>{{ i.interest }}</td><td>{{ i.email }}</td><td>{{ i.message|linebreaksbr }}</td></tr>{% empty %}<tr><td colspan="7">No enquiries yet.</td></tr>{% endfor %}</tbody></table></div>
+</div></section>
+{% endblock %}

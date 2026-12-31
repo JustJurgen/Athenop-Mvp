@@ -1,0 +1,38 @@
+{% extends "website/base.html" %}
+{% block title %}Demo{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h2>Try the demo in five minutes</h2>
+    <p class="sub">Everything is fictional: patients, clinics, documents and codes. Switch roles with one click inside the app and follow the script.</p>
+    {% if demo_password %}
+    <div class="note ok" style="margin-bottom:22px"><strong>Demo accounts</strong> (password <code>{{ demo_password }}</code>): patient@demo.test (Alex Example), clinician@demo.test (Dr. Sam Example), admin@demo.test (Robin Example, clinic admin). Clinic B accounts exist to show refusals.</div>
+    {% endif %}
+    <div class="role-cards">
+      <a class="card" href="{{ app_url }}"><div class="ico">◉</div><h3>Patient</h3><small>Alex Example</small><p>Open the requests, approve one, show a verification code, review the activity and revoke.</p></a>
+      <a class="card" href="{{ app_url }}"><div class="ico">✚</div><h3>Clinician</h3><small>Dr. Sam Example, Example Clinic</small><p>Request exactly one document for one purpose, then verify the patient's code and download only that item.</p></a>
+      <a class="card" href="{{ app_url }}"><div class="ico">⚙</div><h3>Clinic admin</h3><small>Robin Example</small><p>See the clinic's append-only event log: every request, decision, check and refusal with its reason.</p></a>
+    </div>
+    <div class="two" style="margin-top:32px">
+      <div>
+        <h3>The script</h3>
+        <ol class="steps">
+          <li><b>Clinician requests the medication list</b><span>One patient, one document, one purpose, one expiry. Watch what the patient will see.</span></li>
+          <li><b>Switch role to the patient and approve</b><span>Read who is asking and until when. Approve creates exactly one permission.</span></li>
+          <li><b>Show a verification code</b><span>A one-time code with a five-minute countdown. Copy its token.</span></li>
+          <li><b>Switch role to the clinician and verify</b><span>Paste the token. The result is VERIFIED and only the permitted item is shown.</span></li>
+          <li><b>Show a second code, then revoke the permission</b><span>As the patient, create a new code, then revoke.</span></li>
+          <li><b>Verify the second code as the clinician</b><span>The result is DENIED: the patient has withdrawn the permission. Nothing is shown.</span></li>
+          <li><b>Open Activity as the patient, or Clinic events as the admin</b><span>Every step is there, with actor, time and outcome.</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Open the app</h3>
+        <p>The app runs in your browser and needs no installation. Use the "Open demo" buttons on the sign-in screen to enter as any role.</p>
+        <p style="margin-top:12px"><a class="btn primary" href="{{ app_url }}">Open the AthenOp app</a></p>
+        <p style="margin-top:14px; color:var(--muted); font-size:14px">The same code base builds for iOS and Android. The demo server can be reset by an administrator, which itself is recorded in the audit log.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
