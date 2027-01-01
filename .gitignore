@@ -14,3 +14,4 @@ shared/dist/
 .idea/
 .vscode/
 backend/static/website/compliance/*.docx
+shared/build/
