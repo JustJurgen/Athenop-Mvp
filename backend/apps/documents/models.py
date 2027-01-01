@@ -30,6 +30,12 @@ class Document(models.Model):
     mime_type = models.CharField(max_length=80, default="application/pdf")
     issued_on = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # -- signature over the checksum (see signing.py); null = stored before signatures existed ------
+    signing_key = models.ForeignKey(
+        "documents.SigningKey", null=True, blank=True, on_delete=models.PROTECT, related_name="documents"
+    )
+    signature = models.CharField(max_length=128, blank=True, default="")
+    signed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -76,3 +82,23 @@ def delete_file_for(storage_key: str) -> None:
 
 def new_storage_key() -> str:
     return uuid.uuid4().hex + ".bin"
+
+
+class SigningKey(models.Model):
+    """The public half of a signing key. The private half is a file in private storage, never here."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organisation = models.ForeignKey(
+        "organisations.Organisation",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="signing_keys",
+        help_text="Empty for the platform key, used for documents a patient uploads.",
+    )
+    public_key = models.CharField(max_length=64)  # base64 of the 32 raw bytes
+    fingerprint = models.CharField(max_length=32, unique=True)  # first 32 hex characters of SHA-256(public key)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.organisation or 'AthenOp platform'} ({self.fingerprint[:12]})"

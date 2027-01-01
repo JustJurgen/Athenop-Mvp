@@ -69,7 +69,7 @@ the app both read it; nothing is drawn into the code.
 | Logo (website header and footer, app start screen, app bar, sign-in screen) | `frontend/assets/branding/logo.png` (or `.webp`, `.jpg`, `.jpeg`; square, navy background) | Run `.venv/bin/python scripts/make_brand_assets.py` |
 | App icon, splash screen, website favicons, browser-tab icon, "Add to home screen" icons | generated from the logo by the same script | - |
 | The first screen a browser shows while the app loads | generated from the logo by the same script (`frontend/assets/index.html`, derived from Flet's own page) | - |
-| Team photo (About us) | `frontend/assets/team/<slug>.jpg` (or `.jpeg`, `.png`, `.webp`), where `<slug>` is the member's `slug` in `team.json` | Nothing: without a photo the card shows neat initials |
+| Team photo (About us) | `frontend/assets/team/<slug>.jpg` (or `.jpeg`, `.png`, `.webp`), where `<slug>` is the member's `slug` in `team.json` | Nothing: the About page reads the folder on every visit, so a refresh shows the photo. Without a photo the card shows neat initials |
 | Team members (name, role, e-mail) | `backend/apps/website/team.json` (see below) | Nothing |
 
 `backend/apps/website/team.json` is a list with one object per member; only `slug` and `role` are required:
@@ -90,6 +90,20 @@ the app both read it; nothing is drawn into the code.
 
 The test suite checks the file (missing roles, unreadable JSON), so a typo shows up in `pytest`.
 
+**Adding a photo takes one command** (it turns the picture upright, crops it to a square, resizes it to 640 x 640
+and saves it under the right name):
+
+```bash
+.venv/bin/python scripts/add_team_photo.py                   # it lists the team and asks who and which photo
+.venv/bin/python scripts/add_team_photo.py 1 ~/Pictures/jurgen.jpg
+.venv/bin/python scripts/add_team_photo.py "Jurgen Paulus" jurgen.jpg
+```
+
+Dropping the picture into `frontend/assets/team/` yourself works too: any file name that reads the same as the
+slug is found (`Jurgen Paulus.JPG`, `jurgen_paulus.png`, ...). A photo for a person who is not in `team.json` yet
+is added by the script in the same run. The team is shown three per row on a desktop, two on a tablet, one per
+row on a phone.
+
 The brand colours are defined once as CSS variables in `backend/static/website/site.css` and as constants in
 `frontend/athenop_app/config.py` (`#10243A` navy, `#8EE7C6` mint, `#F8F8F8` white).
 
@@ -104,7 +118,7 @@ The app takes `?lang=nl` and opens straight into a demo role with `?role=patient
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest          # 243 tests: pure rules, contract, API (T01-T25), website, app texts, live journey
+.venv/bin/python -m pytest          # 280 tests: pure rules, contract, API (T01-T25), website, app texts, signatures, audit chain, live journey
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python scripts/journey_smoke.py   # the same journey over HTTP against the running demo
 ```
@@ -122,11 +136,23 @@ Coverage of the blueprint's acceptance tests: T01-T25 are implemented in `backen
 - Other people's records answer **404**, never 403, so existence is never revealed.
 - Argon2 passwords; expiring knox tokens stored hashed; sign-in throttled per account and per address with identical error messages. After eight failed attempts an account pauses for 15 minutes; retrying does not extend that, and `./start.sh --reset` clears it at once.
 - One-time QR tokens (256-bit, SHA-256 stored, 5 minutes, consumed only on VERIFIED); the QR contains no patient data.
-- Document bytes live in private storage, are delivered only after a live permission check, and their checksum is re-verified before every disclosure.
-- Audit log is append-only in Python **and** in the database (UPDATE/DELETE triggers). Refusals are audited too.
+- Document bytes live in private storage and are delivered only after a live permission check.
+- **Signed documents**: every document is signed (Ed25519) with the clinic's key when it is stored; the checksum and the signature are verified before every disclosure. A changed or forged document is refused (`SIGNATURE_INVALID`) and the refusal is audited. The private keys are files in private storage; only public keys are in the database.
+- **Hash-chained audit log**: append-only in Python **and** in the database (UPDATE/DELETE triggers), and every event carries the hash of the previous one. The Clinic events screen recomputes the chain ("Audit chain intact" or the first broken event) and exports it.
+- **Scan a photo of the code**: the clinician reads the patient's QR code from a photo (read once, never stored) or pastes it.
 - Content-Security-Policy without external resources, no click-jacking, HSTS in production, security headers on every response.
 
-Not claimed: clinical use, digital signatures, completed compliance review, camera scanning, medical-device functions. See the website's *Security & privacy* page.
+Proof you can check without the server (standard library only):
+
+```bash
+python scripts/verify_audit_export.py athenop-audit-chain-2027-01-02-120000.json [--expect-head HASH]
+python scripts/verify_document_signature.py receipt.json document.pdf     # needs: pip install cryptography
+```
+
+Not claimed (and the website says so): clinical use; qualified electronic signatures (the Ed25519 signature is
+a technical proof of integrity and of the account that stored the bytes, not an eIDAS signature); a completed
+compliance review (the compliance pack on the Security page is the working document for it); a live camera
+viewfinder; medical-device functions. See the website's *Security & privacy* page.
 
 ## Mobile builds (Android / iOS)
 
@@ -166,6 +192,13 @@ produced and the app has not been run on a phone**. On a machine with the prereq
 free, the single `build_mobile.py` command is the whole procedure; its first run downloads roughly 4 GB.
 The golden flow (request, VERIFIED, revoke, DENIED) is verified at phone size in the browser in English and
 Dutch with the same code a packaged app runs. The iOS build needs a Mac with Xcode and was not executed.
+
+## Going live on your domain
+
+`docs/GO_LIVE.md` is the step-by-step path to `https://www.athenop.<tld>` (website) and
+`https://demo.athenop.<tld>` (app) with the containers and Caddy in `infra/`: DNS records, the values for `.env`,
+the start command and a checklist to tick before calling it live. The production settings pass Django's
+`check --deploy` without warnings; a test keeps it that way.
 
 ## Production notes
 

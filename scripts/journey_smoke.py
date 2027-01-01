@@ -6,8 +6,12 @@ Expects `seed_demo --reset` to have run. Prints one line per check and exits 1 o
 """
 
 import asyncio
+import json
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from athenop_shared.client import ApiClient
 from athenop_shared.enums import Decision, Purpose
@@ -167,6 +171,52 @@ async def main(base):
     aev = await adm.list_audit_events()
     check("clinic admin sees clinic events", len(aev) > 0 and all(e.actor != "You" for e in aev))
     await expect_error(clin.list_audit_events(), 403, "clinician audit -> 403")
+
+    # Proof that can be checked without trusting the server (see the website's Security page)
+    report = await adm.audit_chain()
+    check(
+        "audit chain intact, recomputed by the server",
+        report.ok and report.events > 0 and report.own_events > 0,
+        f"{report.events} events, head {report.head[:12]}",
+    )
+    data, headers = await adm.audit_chain_export()
+    check(
+        "chain export is a named JSON file", headers["filename"].startswith("athenop-audit-chain-"), headers["filename"]
+    )
+    folder = Path(tempfile.mkdtemp())
+    export_file = folder / headers["filename"]
+    export_file.write_bytes(data)
+    result = subprocess.run(
+        [sys.executable, "scripts/verify_audit_export.py", str(export_file), "--expect-head", report.head],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    check(
+        "offline: the exported chain verifies against the head",
+        result.returncode == 0,
+        result.stdout.strip().splitlines()[-1],
+    )
+    receipt = await pat.document_signature(str(docs[0].id))
+    content, _headers = await pat.download_document(f"/api/documents/{docs[0].id}/content")
+    receipt_file, document_file = folder / "receipt.json", folder / "document.pdf"
+    receipt_file.write_text(json.dumps(receipt), encoding="utf-8")
+    document_file.write_bytes(content)
+    result = subprocess.run(
+        [sys.executable, "scripts/verify_document_signature.py", str(receipt_file), str(document_file)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    check(
+        "offline: the document's signature verifies with the receipt",
+        result.returncode == 0,
+        result.stdout.strip().splitlines()[-1],
+    )
+    check(
+        "download headers carry the signature",
+        _headers["signature"] == receipt["signature"] and _headers["signature_status"] == "valid",
+    )
 
     await pat.logout()
     check("logout clears token", not pat.is_signed_in)

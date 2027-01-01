@@ -312,8 +312,39 @@ async def verify(s: Session, box: ft.Container) -> None:
     t = s.t
     token = ui.field(t("clinician.token_field"), multiline=True, hint=t("clinician.token_hint"))
     paste_btn = ui.secondary_button(t("clinician.paste"), None, icon=ft.Icons.CONTENT_PASTE)
+    scan_btn = ui.secondary_button(t("clinician.scan_photo"), None, icon=ft.Icons.QR_CODE_SCANNER)
     check = ui.primary_button(t("clinician.check"), None, icon=ft.Icons.FACT_CHECK)
     error_text = ft.Text("", color=C.RED, size=13, visible=False)
+
+    async def do_scan(e):
+        """Read the code from a photo: a screenshot or a picture of the patient's phone."""
+        try:
+            picked = await s.file_picker.pick_files(
+                dialog_title=t("clinician.scan_photo"),
+                allowed_extensions=["png", "jpg", "jpeg", "webp", "bmp"],
+                with_data=True,
+            )
+        except Exception:  # noqa: BLE001 - no file picker on this device or in this browser
+            s.snack(t("clinician.scan_error"), "warn")
+            return
+        files = (picked.files if picked is not None and not isinstance(picked, list) else picked) or []
+        if not files:
+            return  # the visitor changed their mind
+        photo = files[0]
+        if not getattr(photo, "bytes", None):
+            s.snack(t("clinician.scan_error"), "warn")
+            return
+        try:
+            found, code = await s.api.decode_qr_photo(photo.name or "photo.jpg", photo.bytes)
+        except ApiError as err:
+            s.snack(s.error_message(err), "error")
+            return
+        if found and code:
+            token.value, error_text.visible = code, False
+            s.snack(t("clinician.scan_found"), "success")
+        else:
+            s.snack(t("clinician.scan_not_found"), "warn")
+        s.page.update()
 
     async def do_paste(e):
         try:
@@ -350,6 +381,7 @@ async def verify(s: Session, box: ft.Container) -> None:
         await s.go("clinician_result", response=response)
 
     paste_btn.on_click = do_paste
+    scan_btn.on_click = do_scan
     check.on_click = do_check
     token.on_submit = do_check
     box.content = ft.Column(
@@ -363,7 +395,8 @@ async def verify(s: Session, box: ft.Container) -> None:
                 border_color=None,
             ),
             token,
-            ui.button_row(paste_btn, check, sm=6),
+            ui.button_row(scan_btn, paste_btn, check, sm=4),
+            ui.text(t("clinician.scan_note"), size=11, color=C.MUTED, italic=True),
             error_text,
         ],
         spacing=12,
@@ -399,6 +432,7 @@ async def result(s: Session, box: ft.Container) -> None:
                         ui.text(d.title, size=17, weight=ft.FontWeight.W_600),
                         ui.text(origin, size=13, color=C.MUTED),
                         ui.info_row(ft.Icons.FINGERPRINT, t("clinician.integrity"), t("clinician.integrity_ok")),
+                        _signature_row(t, response),
                         ui.info_row(
                             ft.Icons.SCHEDULE, t("clinician.permission_until"), ui.when(t, response.grant_expires_at)
                         ),
@@ -406,7 +440,7 @@ async def result(s: Session, box: ft.Container) -> None:
                         ui.button_row(
                             ui.primary_button(
                                 t("clinician.download"),
-                                lambda e: s.page.run_task(download, e, d.id, d.title),
+                                lambda e: s.page.run_task(download, s, d.id, d.title),
                                 icon=ft.Icons.FILE_DOWNLOAD,
                             ),
                             ft.TextButton(
@@ -414,9 +448,17 @@ async def result(s: Session, box: ft.Container) -> None:
                                 icon=ft.Icons.CONTENT_COPY,
                                 on_click=lambda e, sha=d.sha256: s.page.run_task(_copy_checksum, s, sha),
                             ),
-                            sm=6,
+                            ft.TextButton(
+                                t("clinician.signature_receipt"),
+                                icon=ft.Icons.VERIFIED,
+                                on_click=lambda e, document_id=d.id: s.page.run_task(
+                                    _save_receipt, s, document_id, d.title
+                                ),
+                            ),
+                            sm=4,
                         ),
                         ui.text(t("clinician.checksum_note"), size=11, color=C.MUTED, italic=True),
+                        ui.text(t("clinician.signature_note"), size=11, color=C.MUTED, italic=True),
                     ],
                     spacing=8,
                 )
@@ -454,8 +496,7 @@ async def result(s: Session, box: ft.Container) -> None:
 
 
 async def _copy_checksum(s: Session, sha: str) -> None:
-    await s.clipboard.set(sha)
-    s.snack(s.t("clinician.checksum_copied"), "info")
+    await s.copy_text(sha, "clinician.checksum_copied")
 
 
 async def download(s: Session, document_id: str, title: str) -> None:
@@ -467,3 +508,36 @@ async def download(s: Session, document_id: str, title: str) -> None:
     filename = "".join(ch for ch in title if ch.isalnum() or ch in " _-").strip()[:60] + ".pdf"
     s.file_picker.save_file(dialog_title=s.t("clinician.save_dialog"), file_name=filename, src_bytes=content)
     s.snack(s.t("clinician.downloaded_snack"), "success")
+
+
+def _signature_row(t, response) -> ft.Row:
+    """What the signature proves about this document, in words (never only a colour)."""
+    status = response.signature_status or "unsigned"
+    if status == "valid":
+        icon, color = ft.Icons.VERIFIED_USER, C.GREEN
+        value = t("clinician.signature_valid", signer=response.signed_by or "", when=ui.when(t, response.signed_at))
+    elif status == "invalid":
+        icon, color = ft.Icons.GPP_BAD, C.RED
+        value = t("clinician.signature_invalid")
+    else:
+        icon, color = ft.Icons.VERIFIED_USER, C.MUTED
+        value = t("clinician.signature_unsigned")
+    return ui.info_row(icon, t("clinician.signature"), value, value_color=color)
+
+
+async def _save_receipt(s: Session, document_id: str, title: str) -> None:
+    """The signature receipt: a small JSON file that proves the signature without the server."""
+    try:
+        receipt = await s.api.document_signature(document_id)
+    except ApiError as err:
+        s.snack(s.error_message(err), "error")
+        return
+    import json
+
+    filename = "".join(ch for ch in title if ch.isalnum() or ch in " _-").strip()[:60] + ".signature.json"
+    s.file_picker.save_file(
+        dialog_title=s.t("clinician.signature_receipt"),
+        file_name=filename,
+        src_bytes=json.dumps(receipt, indent=1, ensure_ascii=False).encode("utf-8"),
+    )
+    s.snack(s.t("clinician.signature_receipt_saved"), "info")

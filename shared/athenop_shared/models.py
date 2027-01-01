@@ -248,6 +248,10 @@ class VerifyResponse:
     content_url: str | None = None
     grant_expires_at: datetime | None = None
     checked_at: datetime | None = None
+    signature_status: str | None = None  # valid | invalid | unsigned
+    signed_by: str | None = None
+    signed_at: datetime | None = None
+    signature_algorithm: str | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> VerifyResponse:
@@ -258,6 +262,10 @@ class VerifyResponse:
             content_url=d.get("content_url"),
             grant_expires_at=_dt(d.get("grant_expires_at")),
             checked_at=_dt(d.get("checked_at")),
+            signature_status=d.get("signature_status"),
+            signed_by=d.get("signed_by"),
+            signed_at=_dt(d.get("signed_at")),
+            signature_algorithm=d.get("signature_algorithm"),
         )
 
     @property
@@ -286,4 +294,27 @@ class AuditEventView:
             actor=str(d.get("actor", "")),
             target=str(d.get("target", "")),
             reason=d.get("reason"),
+        )
+
+
+@dataclass(frozen=True)
+class ChainReportView:
+    """The server recomputed the hash chain over the audit log: intact or broken (see backend/apps/audit/chain.py)."""
+
+    ok: bool
+    events: int
+    own_events: int
+    head: str
+    broken_at: int | None = None
+    problems: tuple[str, ...] = ()
+
+    @classmethod
+    def from_dict(cls, d: dict) -> ChainReportView:
+        return cls(
+            ok=bool(d.get("ok")),
+            events=int(d.get("events", 0)),
+            own_events=int(d.get("own_events", 0)),
+            head=str(d.get("head", "")),
+            broken_at=d.get("broken_at"),
+            problems=tuple(d.get("problems") or ()),
         )

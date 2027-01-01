@@ -13,9 +13,10 @@ from datetime import timedelta
 
 from apps.audit.services import record
 from apps.consent.policies import may_act_as_clinician
+from apps.documents.signing import signature_status
 from apps.website.exceptions import ApiError
 from athenop_shared.enums import ErrorCode, EventType, Outcome, ReasonCode, VerifyResult
-from athenop_shared.rules import VerifyFacts, decide_verification, grant_is_currently_valid
+from athenop_shared.rules import VerificationDecision, VerifyFacts, decide_verification, grant_is_currently_valid
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -154,6 +155,8 @@ def verify_challenge(*, clinician, raw_token: str, client_ip=None):
     if decision.result == VerifyResult.VERIFIED.value:
         if not req.document.verify_integrity():
             decision = decide_verification(replace(facts, document_intact=False))
+        elif signature_status(req.document) == "invalid":
+            decision = VerificationDecision(result=VerifyResult.DENIED.value, reason=ReasonCode.SIGNATURE_INVALID)
         else:
             challenge.used_at = now  # consume the QR: only on VERIFIED
             challenge.save(update_fields=["used_at"])

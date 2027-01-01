@@ -10,7 +10,7 @@ exists in all four languages. Programme names stay in their original language.
 """
 
 # Shown on the home and funding pages. Keep in step with the test suite (README, section Tests).
-TESTS_PASSED = 243
+TESTS_PASSED = 280
 
 
 def _timeline_entry(n: int) -> dict:

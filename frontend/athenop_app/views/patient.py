@@ -386,8 +386,7 @@ async def show_qr(s: Session, box: ft.Container) -> None:
     copy = ui.secondary_button(t("patient.copy_token"), None, icon=ft.Icons.CONTENT_COPY)
 
     async def do_copy(e):
-        await s.clipboard.set(challenge.token)
-        s.snack(t("patient.copied_snack"), "info")
+        await s.copy_text(challenge.token, "patient.copied_snack")
 
     copy.on_click = do_copy
 

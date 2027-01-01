@@ -85,6 +85,7 @@ class ReasonCode(StrEnum):
     WRONG_CLINICIAN = "WRONG_CLINICIAN"
     NO_ACTIVE_MEMBERSHIP = "NO_ACTIVE_MEMBERSHIP"
     INTEGRITY_FAILED = "INTEGRITY_FAILED"
+    SIGNATURE_INVALID = "SIGNATURE_INVALID"
     REQUEST_REFUSED = "REQUEST_REFUSED"
     NO_VALID_GRANT = "NO_VALID_GRANT"
     GRANT_NOT_ACTIVE = "GRANT_NOT_ACTIVE"
@@ -136,6 +137,7 @@ REASON_MESSAGES: dict[str, str] = {
     ReasonCode.WRONG_CLINICIAN: "This permission was given to a different clinician.",
     ReasonCode.NO_ACTIVE_MEMBERSHIP: "You no longer have an active role in this clinic.",
     ReasonCode.INTEGRITY_FAILED: "The document no longer matches its checksum. Nothing is shown.",
+    ReasonCode.SIGNATURE_INVALID: "The document's signature does not verify. Nothing is shown.",
     ReasonCode.REQUEST_REFUSED: "The request was refused: the clinic, the patient link or the document did not allow it.",  # noqa: E501
     ReasonCode.NO_VALID_GRANT: "No valid permission covers this document. Nothing is shown.",
     ReasonCode.GRANT_NOT_ACTIVE: "This permission is no longer active.",

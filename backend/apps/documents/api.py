@@ -6,7 +6,7 @@ from apps.audit.services import client_ip_from
 from apps.patients.policies import get_patient_or_404
 from apps.website.exceptions import ApiError
 from athenop_shared.enums import DocType, ErrorCode, EventType, Outcome, ReasonCode
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from .mappers import document_to_view
 from .policies import get_document_or_404
 from .services import acting_organisation, deliver_content, store_document
+from .signing import ALGORITHM, receipt_for
 
 
 class DocumentsView(APIView):
@@ -120,3 +121,39 @@ class DocumentContent(APIView):
         for name, value in headers.items():
             response[name] = value
         return response
+
+
+class DocumentSignature(APIView):
+    """GET /api/documents/{id}/signature: the receipt for one document.
+
+    Signed-in users who may see the document's metadata get the signed fields, the signature and the
+    public key, so the signature can be checked without this server (scripts/verify_document_signature.py).
+    """
+
+    def get(self, request, id):
+        document = get_document_or_404(request.user, id, now=timezone.now())
+        response = JsonResponse(receipt_for(document), status=200)
+        response["Cache-Control"] = "no-store, private"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class SigningKeyDetail(APIView):
+    """GET /api/signing-keys/{fingerprint}: the public half of a signing key (signed-in users only)."""
+
+    def get(self, request, fingerprint):
+        from .models import SigningKey
+
+        try:
+            key = SigningKey.objects.select_related("organisation").get(fingerprint=fingerprint)
+        except SigningKey.DoesNotExist as exc:
+            raise ApiError(ErrorCode.NOT_FOUND, status.HTTP_404_NOT_FOUND) from exc
+        return Response(
+            {
+                "fingerprint": key.fingerprint,
+                "algorithm": ALGORITHM,
+                "public_key": key.public_key,
+                "organisation": key.organisation.name if key.organisation_id else None,
+                "created_at": key.created_at,
+            }
+        )

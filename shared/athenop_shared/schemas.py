@@ -132,6 +132,7 @@ class DocumentView(BaseModel):
     issuer: PublicRef | None
     issuer_organisation: PublicRef | None
     created_at: datetime
+    signature_status: str | None = None  # valid | invalid | unsigned (stored before signatures existed)
 
 
 class AccessRequestView(BaseModel):
@@ -175,6 +176,10 @@ class VerifyResponse(BaseModel):
     content_url: str | None = None
     grant_expires_at: datetime | None = None
     checked_at: datetime
+    signature_status: str | None = None  # valid | invalid | unsigned (stored before signatures existed)
+    signed_by: str | None = None  # the clinic, or "AthenOp" for a patient's own upload
+    signed_at: datetime | None = None
+    signature_algorithm: str | None = None
 
 
 class AuditEventView(BaseModel):
@@ -185,6 +190,19 @@ class AuditEventView(BaseModel):
     actor: str
     target: str
     reason: ReasonCode | None = None
+
+
+class ChainReportView(BaseModel):
+    """Result of recomputing the hash chain over the audit log (see backend/apps/audit/chain.py)."""
+
+    ok: bool
+    events: int
+    own_events: int
+    first_at: datetime | None = None
+    last_at: datetime | None = None
+    head: str
+    broken_at: int | None = None
+    problems: list[str] = []
 
 
 class ErrorBody(BaseModel):

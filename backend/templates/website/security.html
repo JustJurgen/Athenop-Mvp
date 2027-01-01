@@ -8,18 +8,28 @@
       <h2>{% t "security.title" %}</h2>
       <p class="lead">{% t "security.sub" %}</p>
     </div>
-    <div class="two">
+
+    <h3 class="h3">{% t "security.where.t" %}</h3>
+    <div class="diagram" role="img" aria-label="{% t 'security.diagram.alt' %}">
+      <div class="dg-stage">
+        <div class="dg-box"><span class="dg-num" aria-hidden="true">1</span>{% t "security.diagram.patient" %}</div>
+        <div class="dg-box"><span class="dg-num" aria-hidden="true">1</span>{% t "security.diagram.clinic" %}</div>
+      </div>
+      <div class="dg-arrow"><span>{% t "security.diagram.https" %}</span></div>
+      <div class="dg-stage">
+        <div class="dg-box dg-server"><span class="dg-num" aria-hidden="true">2</span>{% t "security.diagram.server" %}</div>
+      </div>
+      <div class="dg-arrow"><span>{% t "security.diagram.https" %}</span></div>
+      <div class="dg-stage">
+        <div class="dg-box"><span class="dg-num" aria-hidden="true">3</span>{% t "security.diagram.db" %}</div>
+        <div class="dg-box"><span class="dg-num" aria-hidden="true">3</span>{% t "security.diagram.storage" %}</div>
+      </div>
+    </div>
+    <p class="note">{% t "security.diagram.note1" %} {% t "security.diagram.note2" %}</p>
+
+    <div class="two" style="margin-top:40px">
       <div>
-        <h3 style="font-size:1.35rem">{% t "security.where.t" %}</h3>
-        <div class="diagram" style="margin-top:14px">
-          <div class="dg-row"><div class="dg-box">{% t "security.diagram.patient" %}</div><div class="dg-box">{% t "security.diagram.clinic" %}</div></div>
-          <div class="dg-arrow">{% t "security.diagram.https" %}</div>
-          <div class="dg-box dg-server">{% t "security.diagram.server" %}</div>
-          <div class="dg-arrow" aria-hidden="true">{% t "security.diagram.https" %}</div>
-          <div class="dg-row"><div class="dg-box">{% t "security.diagram.db" %}</div><div class="dg-box">{% t "security.diagram.storage" %}</div></div>
-        </div>
-        <p class="note" style="margin-top:14px">{% t "security.diagram.note1" %} {% t "security.diagram.note2" %}</p>
-        <h3 style="font-size:1.35rem;margin-top:32px">{% t "security.controls.t" %}</h3>
+        <h3 class="h3">{% t "security.controls.t" %}</h3>
         <ul class="check-list" style="margin-top:18px">
           <li><b>{% t "security.controls.1.t" %}</b>{% t "security.controls.1.s" %}</li>
           <li><b>{% t "security.controls.2.t" %}</b>{% t "security.controls.2.s" %}</li>
@@ -31,16 +41,37 @@
           <li><b>{% t "security.controls.8.t" %}</b>{% t "security.controls.8.s" %}</li>
         </ul>
       </div>
-      <div style="display:grid;gap:16px">
-        <div class="card tint">
-          <h3>{% t "security.not.t" %}</h3>
-          <ul class="check-list" style="margin-top:14px">
-            <li class="no"><b>{% t "security.not.1.t" %}</b>{% t "security.not.1.s" %}</li>
-            <li class="no"><b>{% t "security.not.2.t" %}</b>{% t "security.not.2.s" %}</li>
-            <li class="no"><b>{% t "security.not.3.t" %}</b>{% t "security.not.3.s" %}</li>
-            <li class="no"><b>{% t "security.not.4.t" %}</b>{% t "security.not.4.s" %}</li>
-            <li class="no"><b>{% t "security.not.5.t" %}</b>{% t "security.not.5.s" %}</li>
-          </ul>
+      <div class="card tint">
+        <h3>{% t "security.prove.t" %}</h3>
+        <ol class="check-list proof" style="margin-top:14px">
+          <li><b>{% t "security.prove.1.t" %}</b>{% t "security.prove.1.s" %}</li>
+          <li><b>{% t "security.prove.2.t" %}</b>{% t "security.prove.2.s" %}</li>
+          <li><b>{% t "security.prove.3.t" %}</b>{% t "security.prove.3.s" %}</li>
+          <li><b>{% t "security.prove.4.t" %}</b><b class="num">{{ SITE.tests }}</b> {% t "security.prove.4.s" %}</li>
+          <li><b>{% t "security.prove.5.t" %}</b>{% t "security.prove.5.s" %}</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:16px">
+      <div class="card tint">
+        <h3>{% t "security.not.t" %}</h3>
+        <ul class="check-list" style="margin-top:14px">
+          <li class="no"><b>{% t "security.not.1.t" %}</b>{% t "security.not.1.s" %}</li>
+          <li class="no"><b>{% t "security.not.2.t" %}</b>{% t "security.not.2.s" %}</li>
+          <li class="no"><b>{% t "security.not.3.t" %}</b>{% t "security.not.3.s" %}</li>
+          <li class="no"><b>{% t "security.not.4.t" %}</b>{% t "security.not.4.s" %}</li>
+          <li class="no"><b>{% t "security.not.5.t" %}</b>{% t "security.not.5.s" %}</li>
+        </ul>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="card">
+          <h3>{% t "security.pack.t" %}</h3>
+          <p style="margin-top:10px">{% t "security.pack.s" %}</p>
+          <div class="btn-row" style="margin-top:14px">
+            <a class="btn small" href="/static/website/compliance/AthenOp_Compliance_Pack_EN.docx" download>{% t "security.pack.en" %}</a>
+            <a class="btn small" href="/static/website/compliance/AthenOp_Compliance_Pack_NL.docx" download>{% t "security.pack.nl" %}</a>
+          </div>
         </div>
         <p class="note">{% t "security.note" %}</p>
       </div>

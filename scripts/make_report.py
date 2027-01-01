@@ -222,7 +222,7 @@ def build(out: Path, shots: Path) -> None:
     bullet(
         doc,
         "waaronder elk geweigerd pad (anoniem, verkeerde kliniek, andere patiënt, hergebruik, verlopen, ingetrokken, gewijzigd document, dienst onbereikbaar).",
-        "243 geautomatiseerde tests, ",
+        "280 geautomatiseerde tests, ",
     )
     bullet(
         doc,
@@ -276,6 +276,11 @@ def build(out: Path, shots: Path) -> None:
                 "Logo, opstartschererm, tabbladpictogram en teamfoto's zijn losse bestanden die je vervangt zonder code aan te passen. Website én app zijn er in het Engels (standaard), Nederlands, Frans en Spaans; elke ontbrekende tekst valt terug op het Engels, nooit op een lege sleutel.",
             ],
             [
+                "Bewijs dat je zelf controleert",
+                "backend/apps/documents/signing.py, backend/apps/audit/chain.py, scripts/verify_*.py",
+                "Elk document is ondertekend (Ed25519) en elke auditgebeurtenis draagt de hash van de vorige. Het scherm Kliniekgebeurtenissen rekent de keten na en exporteert ze; twee losse scripts controleren een export en een handtekeningsbewijs zonder de server. Zo krijgt een clinicus, auditor of investeerder bewijs in plaats van een belofte.",
+            ],
+            [
                 "Launcher",
                 "run.py en start.sh",
                 "Eén commando maakt de omgeving, migreert, seedt de demo en start website plus app.",
@@ -308,7 +313,7 @@ def build(out: Path, shots: Path) -> None:
     picture(
         doc,
         shots / "14_result.png",
-        "VERIFIED: alleen het toegestane document wordt getoond, met de herkomst en de checksumcontrole.",
+        "VERIFIED: alleen het toegestane document wordt getoond, met de herkomst, de checksumcontrole en de geldige handtekening van de kliniek (Ed25519). Het knopje Signature receipt downloadt een bewijs dat je zonder de server kan controleren.",
     )
     picture(
         doc,
@@ -319,6 +324,11 @@ def build(out: Path, shots: Path) -> None:
         doc,
         shots / "17_activity.png",
         "De activiteit van de patiënt: elke aanvraag, beslissing, controle en intrekking met actor, tijdstip en uitkomst.",
+    )
+    picture(
+        doc,
+        shots / "19_admin_chain.png",
+        "Kliniekgebeurtenissen voor de kliniekbeheerder: de auditketen wordt door de server nerekend (intact of het eerste gebroken event) en kan als JSON worden geëxporteerd voor een controle zonder de server.",
     )
 
     # ---- 3
@@ -406,7 +416,7 @@ def build(out: Path, shots: Path) -> None:
             ],
             [
                 "Documenten",
-                "Bytes staan buiten de database in privéopslag onder ondoorzichtige sleutels; ze verlaten de server pas na een actuele toestemmingscontrole en een hernieuwde checksumcontrole.",
+                "Bytes staan buiten de database in privéopslag onder ondoorzichtige sleutels; ze verlaten de server pas na een actuele toestemmingscontrole, een hernieuwde checksumcontrole en een controle van de handtekening. Elk document wordt bij het opslaan ondertekend met de sleutel van de kliniek (Ed25519); een gewijzigd of vervalst document wordt geweigerd.",
             ],
             [
                 "Auditlog",
@@ -423,7 +433,7 @@ def build(out: Path, shots: Path) -> None:
     callout(
         doc,
         "Wat niet geclaimd wordt",
-        "Geen klinische functies. Geen digitale handtekeningen (een checksum bewijst dat een bestand ongewijzigd is, niet wie het schreef). Geen voltooide compliance-review: GDPR-rollen, een DPIA, beroepsgeheim, patiëntkoppeling en hosting moeten worden herzien vóór echte patiëntgegevens. Camerascannen komt later; in deze versie plakt de clinicus de token.",
+        "Geen klinische functies. Geen gekwalificeerde elektronische handtekening: de Ed25519-handtekening bewijst welk account welke bytes heeft opgeslagen en dat ze ongewijzigd zijn, niet wie de persoon is (eIDAS). Geen voltooide compliance-review: het compliancepack (gegevenskaart, beveiligingen per GDPR-artikel, DPIA-sjabloon, gegenereerd vanuit de code) maakt de review sneller, maar GDPR-rollen, beroepsgeheim, patiëntkoppeling en hosting moeten worden herzien vóór echte patiëntgegevens. Een live camerabeeld komt later; in deze versie leest de clinicus de code van een foto of plakt hem.",
         fill=RED_FILL,
     )
 
@@ -441,6 +451,11 @@ def build(out: Path, shots: Path) -> None:
         doc,
         shots / "web_home.png",
         "De publieke website: waardepropositie, hoe het werkt, het Europese tijdschema en de oproep tot demo of pilot.",
+    )
+    picture(
+        doc,
+        shots / "web_security.png",
+        "De pagina Beveiliging en privacy: de gegevensstroom in drie stappen, de ingebouwde beveiligingen, wat deze versie bewijst en hoe je dat zelf controleert, en wat uitdrukkelijk niet geclaimd wordt.",
     )
 
     # ---- 6

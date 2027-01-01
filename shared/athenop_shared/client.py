@@ -18,6 +18,7 @@ from .enums import ERROR_MESSAGES, ErrorCode, RequestStatus
 from .models import (
     AccessRequestView,
     AuditEventView,
+    ChainReportView,
     ChallengeCreated,
     ConsentGrantView,
     DecisionResponse,
@@ -157,9 +158,15 @@ class ApiClient:
             except ValueError:
                 body = None
             raise _error_from_status(response.status_code, body)
+        disposition = response.headers.get("Content-Disposition", "")
+        filename = disposition.split("filename=")[1].strip('"') if "filename=" in disposition else ""
         return response.content, {
             "sha256": response.headers.get("X-Content-SHA256", ""),
             "content_type": response.headers.get("Content-Type", "application/octet-stream"),
+            "filename": filename,
+            "signature": response.headers.get("X-Content-Signature", ""),
+            "signature_status": response.headers.get("X-Content-Signature-Status", ""),
+            "signing_key": response.headers.get("X-Content-Signing-Key", ""),
         }
 
     async def upload_document(
@@ -208,6 +215,11 @@ class ApiClient:
     async def create_challenge(self, grant_id: str) -> ChallengeCreated:
         return ChallengeCreated.from_dict(await self._send("POST", routes.CHALLENGES, json={"grant_id": grant_id}))
 
+    async def decode_qr_photo(self, filename: str, content: bytes) -> tuple[bool, str | None]:
+        """Read the QR code from a photo of the patient's screen: (found, token)."""
+        data = await self._send("POST", routes.DECODE_QR, files={"file": (filename, content, "image/*")})
+        return bool(data.get("found")), data.get("token")
+
     async def verify(self, token: str) -> VerifyResponse:
         return VerifyResponse.from_dict(await self._send("POST", routes.VERIFY, json={"token": token}))
 
@@ -215,3 +227,14 @@ class ApiClient:
 
     async def list_audit_events(self) -> list[AuditEventView]:
         return [AuditEventView.from_dict(e) for e in await self._send("GET", routes.AUDIT_EVENTS)]
+
+    async def audit_chain(self) -> ChainReportView:
+        return ChainReportView.from_dict(await self._send("GET", routes.AUDIT_CHAIN))
+
+    async def document_signature(self, document_id: str) -> dict:
+        """The signature receipt of a document: signed fields, signature and public key."""
+        return await self._send("GET", routes.DOCUMENT_SIGNATURE.format(id=document_id))
+
+    async def audit_chain_export(self) -> tuple[bytes, dict]:
+        """The chain as a JSON file (headers included, so the file name is kept)."""
+        return await self.download_document(routes.AUDIT_CHAIN + "/export")

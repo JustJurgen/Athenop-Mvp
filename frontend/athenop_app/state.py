@@ -61,7 +61,8 @@ class Session:
             overflow=ft.TextOverflow.ELLIPSIS,
             expand=True,
         )
-        self.nav = ft.NavigationBar(selected_index=0, on_change=self._on_nav, bgcolor=C.WHITE)
+        self.nav = ui.SafeNavigationBar(selected_index=0, on_change=self._on_nav, bgcolor=C.WHITE)
+        self.nav.preferred_index = 0  # the tab of the view on screen; not a Flet field
 
     # ------------------------------------------------------------------ language
     def t(self, key: str, **placeholders) -> str:
@@ -234,6 +235,16 @@ class Session:
             )
         )
 
+    async def copy_text(self, text: str, copied_key: str) -> None:
+        """Copy to the clipboard. A browser that refuses (no permission, tab in the background) gets a
+        clear message instead of a ten-second timeout and an error in the server log."""
+        try:
+            await self.clipboard.set(text)
+        except Exception:  # noqa: BLE001 - Flet raises TimeoutException when the browser does not answer
+            self.snack(self.t("common.clipboard_blocked"), "warn")
+            return
+        self.snack(self.t(copied_key), "info")
+
     def error_message(self, err: ApiError) -> str:
         """A safe message in the visitor's language for an API error (by code, English fallback)."""
         key = f"error.{err.code}"
@@ -292,8 +303,10 @@ class Session:
     async def _on_nav(self, e) -> None:
         idx = e.control.selected_index
         destinations = self.nav.destinations or []
-        if 0 <= idx < len(destinations) and destinations[idx].data:
-            await self.go(destinations[idx].data)
+        if not (0 <= idx < len(destinations)) or not destinations[idx].data:
+            await self.render()  # a tab index the bar no longer has: put the bar back on the view on screen
+            return
+        await self.go(destinations[idx].data)
 
     async def render_login(self) -> None:
         from .views import login
@@ -355,6 +368,7 @@ class Session:
         labels = [d.data for d in destinations]
         self.nav.destinations = destinations
         self.nav.selected_index = labels.index(self.view_name) if self.view_name in labels else 0
+        self.nav.preferred_index = self.nav.selected_index
 
         compact = self.page_width() < 600  # a phone: fewer buttons in the bar, sign-out lives in the role menu
         actions: list[ft.Control] = [self._language_menu()]

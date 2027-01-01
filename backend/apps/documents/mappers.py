@@ -1,5 +1,6 @@
 """Model -> shared view model."""
 
+from apps.documents.signing import signature_status
 from athenop_shared.schemas import DocumentView, PublicRef
 
 
@@ -17,4 +18,5 @@ def document_to_view(document) -> DocumentView:
         if document.issuer_organisation_id
         else None,
         created_at=document.created_at,
+        signature_status=signature_status(document) if document.signing_key_id is not None else "unsigned",
     )

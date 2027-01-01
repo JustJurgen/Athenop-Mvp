@@ -223,7 +223,9 @@ def test_team_photo_is_found_by_slug_and_format(tmp_path, monkeypatch):
     monkeypatch.setattr(branding, "ASSETS", tmp_path)
     assert branding.team_photo_url("jurgen-paulus") is None
     (tmp_path / "team" / "jurgen-paulus.JPG").write_bytes(b"x")  # cameras often write upper-case extensions
-    assert branding.team_photo_url("jurgen-paulus") == "team/jurgen-paulus.JPG"
+    assert (
+        branding.team_photo_url("jurgen-paulus") == "/static/team/jurgen-paulus.JPG"
+    )  # absolute: also on /nl/, /fr/, /es/
 
 
 def test_team_roles_fall_back_to_english_for_an_incomplete_entry(monkeypatch):
@@ -282,12 +284,13 @@ def test_menu_closes_on_a_tap_outside_on_the_backdrop_and_on_escape():
 # -- team ---------------------------------------------------------------------------------
 
 
-def test_team_grid_has_one_column_on_a_phone_two_on_a_tablet_and_four_on_a_desktop():
+def test_team_grid_has_one_column_on_a_phone_two_on_a_tablet_and_three_on_a_desktop():
     css = Path(finders.find("website/site.css")).read_text(encoding="utf-8")
     assert re.search(r"\.team \{ display: grid; grid-template-columns: minmax\(0, 1fr\);", css)  # phone: one per row
     assert "@media (min-width: 640px) {\n  .team { grid-template-columns: repeat(2, minmax(0, 1fr));" in css
-    assert "@media (min-width: 1024px) { .team { grid-template-columns: repeat(3, minmax(0, 1fr)); } }" in css
-    assert "@media (min-width: 1280px) { .team { grid-template-columns: repeat(4, minmax(0, 1fr)); } }" in css
+    team_css = css.split("/* Team */")[1].split("/* Forms */")[0]
+    assert "@media (min-width: 1024px)" in team_css and "repeat(3, minmax(0, 1fr))" in team_css
+    assert "repeat(4, minmax(0, 1fr))" not in team_css  # three per row on a desktop, as asked
     # the photo has a fixed square size, so the page does not shift while images load
     assert re.search(r"\.avatar \{ grid-area: avatar; position: relative; width: 84px; height: 84px;", css)
 
@@ -303,9 +306,41 @@ def test_team_card_shows_the_photo_over_the_initials_and_an_email_link(db, tmp_p
     html = Client().get("/about/").content.decode()
     card = re.search(r'<li class="member tone-0">(.*?)</li>', html, re.S).group(1)
     assert '<span aria-hidden="true">JP</span>' in card  # the initials stay under the photo
-    assert 'src="team/jurgen-paulus.jpg"' in card and card.index("JP") < card.index("<img")
+    assert 'src="/static/team/jurgen-paulus.jpg"' in card and card.index("JP") < card.index("<img")
     assert '<a class="mail" href="mailto:jurgen@example.org">jurgen@example.org</a>' in card
     assert "To be announced" not in card
+
+
+def test_a_photo_is_found_whatever_the_file_name_looks_like(db, tmp_path, monkeypatch):
+    """Dropping `Jurgen Paulus.JPG` or `jurgen_paulus.png` into assets/team is enough; no rename needed."""
+    (tmp_path / "team").mkdir()
+    (tmp_path / "team" / "Jurgen Paulus.JPG").write_bytes(b"photo")
+    (tmp_path / "team" / "someone-else.png").write_bytes(b"photo")
+    (tmp_path / "team" / "notes.txt").write_text("not a photo")
+    monkeypatch.setattr(branding, "ASSETS", tmp_path)
+    assert branding.team_photo_url("jurgen-paulus").endswith("team/Jurgen%20Paulus.JPG")
+    assert branding.team_photo_url("technical-architect") is None
+    (tmp_path / "team" / "jurgen-paulus.jpg").write_bytes(b"exact match wins")
+    assert branding.team_photo_url("jurgen-paulus").endswith("team/jurgen-paulus.jpg")
+
+
+def test_add_team_photo_script_crops_to_a_web_sized_square(tmp_path):
+    import importlib.util
+
+    from PIL import Image
+
+    spec = importlib.util.spec_from_file_location(
+        "add_team_photo", Path(__file__).resolve().parents[4] / "scripts" / "add_team_photo.py"
+    )
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    script.TEAM_DIR = tmp_path / "team"
+    wide = tmp_path / "phone.jpg"
+    Image.new("RGB", (1600, 1200), (200, 30, 30)).save(wide)
+    target = script.process(wide, "jurgen-paulus")
+    with Image.open(target) as result:
+        assert result.size == (640, 640) and result.format == "JPEG"
+    assert target.name == "jurgen-paulus.jpg"
 
 
 def test_team_card_without_email_has_no_empty_link(db, monkeypatch):
@@ -405,3 +440,99 @@ def test_enquiry_rate_limit_per_ip(db):
 
 def test_enquiries_list_requires_staff(db):
     assert Client().get("/staff/enquiries/").status_code == 302  # redirect to admin login
+
+
+# -- going live ---------------------------------------------------------------------------
+
+
+def test_production_settings_pass_django_s_deploy_check():
+    """The website goes live on a real domain: the production settings must raise no deployment warning."""
+    import os
+    import secrets
+    import subprocess
+    import sys
+
+    env = {
+        **os.environ,
+        "SECRET_KEY": secrets.token_urlsafe(64),
+        "ALLOWED_HOSTS": "www.athenop.example,demo.athenop.example",
+    }
+    manage_py = Path(__file__).resolve().parents[3] / "manage.py"
+    result = subprocess.run(
+        [sys.executable, str(manage_py), "check", "--deploy", "--settings=config.settings.production"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+        cwd=manage_py.parent,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "no issues" in result.stdout, result.stdout
+
+
+def test_production_settings_refuse_an_insecure_key_or_wildcard_host():
+    import subprocess
+    import sys
+
+    manage_py = Path(__file__).resolve().parents[3] / "manage.py"
+    for env in (
+        {"SECRET_KEY": "insecure-dev", "ALLOWED_HOSTS": "www.athenop.example"},
+        {"SECRET_KEY": "k" * 64, "ALLOWED_HOSTS": "*"},
+    ):
+        result = subprocess.run(
+            [sys.executable, str(manage_py), "check", "--settings=config.settings.production"],
+            capture_output=True,
+            text=True,
+            env={**__import__("os").environ, **env},
+            check=False,
+            cwd=manage_py.parent,
+        )
+        assert result.returncode != 0 and "RuntimeError" in result.stderr
+
+
+# -- security page: proof, not claims ------------------------------------------------------
+
+
+def test_security_page_has_three_stages_a_proof_list_and_the_compliance_pack(db):
+    html = Client().get("/security-and-privacy/").content.decode()
+    assert html.count('class="dg-stage"') == 3 and html.count('class="dg-num"') == 5  # 1,1,2,3,3
+    assert 'aria-label="Diagram: the patient app and the clinic app' in html  # the diagram in words
+    assert "What this version proves" in html and "scripts/verify_document_signature.py" in html
+    assert "No qualified electronic signature" in html and "No live camera viewfinder yet" in html
+    assert "No clinical use" in html  # still honest about what is not claimed
+    assert "hash-chained" in html and "Ed25519" in html
+    for path in (
+        "/static/website/compliance/AthenOp_Compliance_Pack_EN.docx",
+        "/static/website/compliance/AthenOp_Compliance_Pack_NL.docx",
+    ):
+        assert path in html
+        response = Client().get(path)
+        assert (
+            response.status_code == 200
+            and response["Content-Type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )  # noqa: E501
+
+
+def test_the_test_count_on_the_website_is_the_real_count():
+    """The site says 'N automated tests'; N must be the number the suite really collects (never more)."""
+    import os
+    import re
+    import subprocess
+    import sys
+
+    from apps.website.funding_data import TESTS_PASSED
+
+    root = Path(__file__).resolve().parents[4]
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PYTEST_ADDOPTS": ""},
+        cwd=root,
+        check=False,
+    )
+    total = sum(int(m.group(2)) for m in re.finditer(r"^(.+?\.py): (\d+)$", result.stdout, re.M))
+    assert total > 0, result.stdout[-400:]
+    assert TESTS_PASSED == total, (
+        f"the website says {TESTS_PASSED} tests, the suite collects {total}: update funding_data.TESTS_PASSED"
+    )

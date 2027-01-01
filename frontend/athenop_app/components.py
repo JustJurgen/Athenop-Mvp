@@ -5,12 +5,31 @@ Widgets that show a fixed text take `t`, the session's translation function (`s.
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime
 
 import flet as ft
 
 from . import config as C
 from .i18n import S
+
+
+@dataclasses.dataclass
+class SafeNavigationBar(ft.NavigationBar):
+    """A navigation bar that never crashes on a tab index the bar no longer has.
+
+    The browser reports the selected tab back to the server. After a role switch the bar can
+    have fewer tabs than the index the browser still holds (a real session log showed
+    "selected_index (4) is out of range" on every later screen update). An impossible index now
+    falls back to `preferred_index` (the tab of the view on screen), else the first tab.
+    """
+
+    def before_update(self):
+        count = len([d for d in self.destinations or [] if d.visible])
+        if count >= 2 and not (0 <= self.selected_index < count):
+            preferred = getattr(self, "preferred_index", 0)
+            self.selected_index = preferred if 0 <= preferred < count else 0
+        super().before_update()
 
 
 def make_theme(dark: bool = False) -> ft.Theme:

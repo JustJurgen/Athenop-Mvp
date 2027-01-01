@@ -15,6 +15,7 @@ from django.utils import timezone
 from rest_framework import status
 
 from .models import Document, delete_file_for, new_storage_key, storage_path_for
+from .signing import ALGORITHM, sign_document, signature_status
 
 ALLOWED_MIME = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "text/plain": ".txt"}
 _MAGIC = ((b"%PDF-", "application/pdf"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"\xff\xd8\xff", "image/jpeg"))
@@ -99,6 +100,12 @@ def store_document(
     except Exception:
         delete_file_for(storage_key)
         raise
+    try:
+        sign_document(document)  # a document is never stored without its signature
+    except Exception:
+        delete_file_for(storage_key)
+        document.delete()
+        raise
     record(
         EventType.DOCUMENT_UPLOADED,
         actor=actor,
@@ -158,6 +165,19 @@ def deliver_content(*, user, document, client_ip=None):
             occurred_at=now,
         )
         raise ApiError(ErrorCode.DOCUMENT_INTEGRITY_FAILED, status.HTTP_409_CONFLICT)
+    if signature_status(document) == "invalid":
+        record(
+            EventType.DOCUMENT_CONTENT_READ,
+            actor=user,
+            patient=document.patient,
+            target=document,
+            outcome=Outcome.DENIED,
+            reason=ReasonCode.SIGNATURE_INVALID,
+            detail="Signature does not verify",
+            client_ip=client_ip,
+            occurred_at=now,
+        )
+        raise ApiError(ErrorCode.DOCUMENT_INTEGRITY_FAILED, status.HTTP_409_CONFLICT)
     record(
         EventType.DOCUMENT_CONTENT_READ,
         actor=user,
@@ -174,4 +194,8 @@ def deliver_content(*, user, document, client_ip=None):
         "X-Content-Type-Options": "nosniff",
         "Pragma": "no-cache",
         "X-Content-SHA256": document.sha256,
+        "X-Content-Signature-Status": signature_status(document),
+        "X-Content-Signature": document.signature,
+        "X-Content-Signing-Key": document.signing_key.fingerprint if document.signing_key_id else "",
+        "X-Content-Signature-Alg": ALGORITHM,
     }

@@ -3,14 +3,20 @@
 from apps.audit.services import client_ip_from
 from apps.consent.policies import get_grant_or_404_for_patient
 from apps.documents.mappers import document_to_view
+from apps.documents.signing import ALGORITHM, signature_status, signer_name
 from apps.website.exceptions import ApiError
-from athenop_shared.enums import VerifyResult
+from athenop_shared.enums import ErrorCode, VerifyResult
 from athenop_shared.schemas import ChallengeCreated, CreateChallenge, VerifyRequest, VerifyResponse
+from django.conf import settings
+from django.core.exceptions import RequestDataTooBig, TooManyFieldsSent
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from .qr import decode_qr_from_image
 from .services import create_challenge, verify_or_unknown
 
 
@@ -59,7 +65,46 @@ class VerifyView(APIView):
                 content_url=f"/api/documents/{document.id}/content",
                 grant_expires_at=grant.expires_at,
                 checked_at=timezone.now(),
+                signature_status=signature_status(document),
+                signed_by=signer_name(document) or None,
+                signed_at=document.signed_at,
+                signature_algorithm=ALGORITHM if document.signing_key_id else None,
             )
         else:
             body = VerifyResponse(result=decision.result, reason=decision.reason, checked_at=timezone.now())
         return Response(body.model_dump(mode="json"), status=status.HTTP_200_OK)
+
+
+class DecodeQrImageView(APIView):
+    """POST /api/verification-challenges/decode: read the QR code from a photo of the patient's screen.
+
+    The photo never leaves the server's memory and is not stored. Nothing is disclosed here: the
+    token in the picture is the same one the patient is showing; the permission check stays a
+    separate, audited step (/api/verify). Clinic staff only.
+    """
+
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "qr_decode"
+
+    def post(self, request):
+        if not request.user.memberships.filter(is_active=True).exists():
+            raise ApiError(ErrorCode.FORBIDDEN, status.HTTP_403_FORBIDDEN)
+        try:
+            uploaded = request.FILES.get("file")
+        except (TooManyFieldsSent, RequestDataTooBig) as exc:  # not a file, or far too much of it
+            raise ApiError(ErrorCode.VALIDATION_ERROR, message="No image was received.") from exc
+        if uploaded is None or uploaded.size == 0:
+            raise ApiError(ErrorCode.VALIDATION_ERROR, message="No image was received.")
+        if uploaded.size > settings.MAX_QR_PHOTO_BYTES:
+            raise ApiError(ErrorCode.VALIDATION_ERROR, message="The image is too large.")
+        try:
+            data = uploaded.read()
+            tokens = decode_qr_from_image(data)
+        except ApiError:
+            raise
+        except Exception as exc:  # not an image, or a broken one
+            raise ApiError(ErrorCode.VALIDATION_ERROR, message="The file is not a readable image.") from exc
+        if not tokens:
+            return Response({"found": False, "token": None})
+        return Response({"found": True, "token": tokens[0], "count": len(tokens)})

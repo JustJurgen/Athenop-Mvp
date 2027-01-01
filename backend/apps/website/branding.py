@@ -4,11 +4,16 @@
     branding/logo.png|jpg|jpeg|webp   the logo as a square tile (required)
     branding/mark.svg                the mark alone, for dark backgrounds (optional)
     flags/<code>.svg                 language switcher flags
-    team/<slug>.jpg|jpeg|png|webp    team photos, found by the slug in content/team.json
+    team/<slug>.jpg|jpeg|png|webp    team photos, found by the slug in apps/website/team.json (any file name
+                                     that reads the same, such as "Jurgen Paulus.JPG", is found too; see
+                                     scripts/add_team_photo.py for a one-command photo that is cropped and
+                                     web-sized for you)
 """
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from pathlib import Path
 
 from django.conf import settings
@@ -47,5 +52,23 @@ def flag_url(code: str) -> str:
     return static(f"flags/{code}.svg")
 
 
+def _plain(stem: str) -> str:
+    """`Jurgen Paulus.JPG`, `jurgen_paulus.jpeg` and `JÜRGEN-PAULUS.png` all count as the same name."""
+    ascii_stem = "".join(ch for ch in unicodedata.normalize("NFKD", stem) if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", ascii_stem.lower()).strip("-")
+
+
 def team_photo_url(slug: str) -> str | None:
-    return _first_existing("team", names=[f"{slug}.{ext}" for ext in PHOTO_EXTENSIONS])
+    """The member's photo: `<slug>.jpg|jpeg|png|webp` in assets/team, or any image whose file name
+    (case, spaces, underscores and accents aside) is the slug. Read on every request: a photo dropped
+    into the folder shows on the next visit, without restarting anything."""
+    found = _first_existing("team", names=[f"{slug}.{ext}" for ext in PHOTO_EXTENSIONS])
+    if found:
+        return static(found)
+    wanted = _plain(slug)
+    folder = ASSETS / "team"
+    if folder.is_dir():
+        for candidate in sorted(folder.iterdir()):
+            if candidate.suffix.lower().lstrip(".") in PHOTO_EXTENSIONS and _plain(candidate.stem) == wanted:
+                return static("/".join(("team", candidate.name)))
+    return None

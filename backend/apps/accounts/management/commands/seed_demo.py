@@ -13,6 +13,7 @@ import hashlib
 from apps.accounts.models import LoginAttempt, User
 from apps.audit.services import audit_maintenance, record
 from apps.documents.models import Document, delete_file_for, new_storage_key, storage_path_for
+from apps.documents.signing import delete_all_keys, sign_document
 from apps.organisations.models import Membership, Organisation
 from apps.patients.models import PatientLink, PatientProfile
 from athenop_shared.enums import DocType, DocumentSource, EventType, LinkStatus, MembershipRole
@@ -222,6 +223,7 @@ class Command(BaseCommand):
             size_bytes=len(content),
             mime_type="application/pdf",
         )
+        sign_document(document)
         record(
             EventType.DOCUMENT_UPLOADED,
             actor=issuer,
@@ -246,6 +248,7 @@ class Command(BaseCommand):
             ConsentGrant.objects.all().delete()
             AccessRequest.objects.all().delete()
             Document.objects.all().delete()
+            delete_all_keys()  # documents first: they name their signing key
             PatientLink.objects.all().delete()
             PatientProfile.objects.all().delete()
             Membership.objects.all().delete()

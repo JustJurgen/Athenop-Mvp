@@ -181,12 +181,23 @@ def app_screenshots(browser) -> None:
     a.click("Continue as Patient")
     a.click("Activity")
     a.shot("17_activity")
+
+    a.click("Switch role")
+    a.click("Continue as Clinic admin")
+    a.click("Clinic events")
+    assert a.wait_for("Audit chain intact")
+    a.shot("19_admin_chain")
     a.page.context.close()
 
 
 def site_screenshots(browser) -> None:
     page = browser.new_page(viewport=SIZE)
-    for name, path in (("web_home", "/"), ("web_funding", "/investors-and-funding/")):
+    for name, path in (
+        ("web_home", "/"),
+        ("web_funding", "/investors-and-funding/"),
+        ("web_security", "/security-and-privacy/"),
+        ("web_about", "/about/"),
+    ):
         page.goto(SITE + path, wait_until="networkidle")
         page.wait_for_timeout(500)
         page.screenshot(path=str(OUT / f"{name}.png"), full_page=True)
