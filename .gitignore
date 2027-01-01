@@ -13,3 +13,4 @@ shared/dist/
 .DS_Store
 .idea/
 .vscode/
+backend/static/website/compliance/*.docx
