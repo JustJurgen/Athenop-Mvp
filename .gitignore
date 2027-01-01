@@ -1,12 +1,15 @@
+# Environments, caches and generated files
 .venv/
-venv/
 __pycache__/
-*.py[cod]
-var/
-*.sqlite3
-*.zip
-*.docx
-.env
-.env.*
+*.pyc
 .pytest_cache/
 .ruff_cache/
+*.egg-info/
+backend/var/
+frontend/build/
+frontend/athenop_app/build_config.py
+shared/dist/
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/

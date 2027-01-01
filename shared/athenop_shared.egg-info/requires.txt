@@ -1,4 +1,0 @@
-httpx>=0.27
-
-[schemas]
-pydantic>=2.7

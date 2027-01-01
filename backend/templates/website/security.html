@@ -1,43 +1,48 @@
 {% extends "website/base.html" %}
-{% block title %}Security and privacy{% endblock %}
+{% load site_i18n %}
+{% block title %}{% t "security.title" %}{% endblock %}
 {% block content %}
-<section class="block">
+<section class="section">
   <div class="wrap">
-    <h2>Security and privacy, in plain words</h2>
-    <p class="sub">This page describes what the current MVP actually does. It is not a certification, not a legal opinion and not a completed compliance review.</p>
+    <div class="section-head">
+      <h2>{% t "security.title" %}</h2>
+      <p class="lead">{% t "security.sub" %}</p>
+    </div>
     <div class="two">
       <div>
-        <h3>Where the data goes</h3>
-        <pre><code>Patient app ──┐
-                 ├─ HTTPS ─▶ AthenOp server (Django)
-Clinic app  ────┘              ├─ PostgreSQL: metadata, permissions, audit
-                                └─ Private storage: document bytes (never public URLs)
-
-The browser or phone talks only to the AthenOp server.
-Document bytes leave the server only after a live permission check.</code></pre>
-        <h3 style="margin-top:22px">Controls implemented in this version</h3>
-        <ul class="check-list">
-          <li><b>Deny by default</b><span>Every API call authenticates and checks role, organisation, ownership and consent.</span></li>
-          <li><b>Argon2 password hashing and expiring tokens</b><span>Tokens are stored hashed and deleted at sign-out.</span></li>
-          <li><b>Sign-in throttling per account and per address</b><span>Identical error messages, so accounts cannot be enumerated.</span></li>
-          <li><b>One-time QR codes</b><span>Random 256-bit tokens, stored only as SHA-256, valid five minutes, consumed only on VERIFIED.</span></li>
-          <li><b>Integrity check before disclosure</b><span>The document's checksum is recalculated on every verification.</span></li>
-          <li><b>Append-only audit log</b><span>Database triggers refuse UPDATE and DELETE. Only the demo reset can start a new generation, and it records that too.</span></li>
-          <li><b>Security headers</b><span>Content-Security-Policy, no click-jacking, no external resources, no tracking.</span></li>
-          <li><b>Validation on the server</b><span>Unknown fields are refused; the server sets document origin from the signed-in role.</span></li>
+        <h3 style="font-size:1.35rem">{% t "security.where.t" %}</h3>
+        <div class="diagram" style="margin-top:14px">
+          <div class="dg-row"><div class="dg-box">{% t "security.diagram.patient" %}</div><div class="dg-box">{% t "security.diagram.clinic" %}</div></div>
+          <div class="dg-arrow">{% t "security.diagram.https" %}</div>
+          <div class="dg-box dg-server">{% t "security.diagram.server" %}</div>
+          <div class="dg-arrow" aria-hidden="true">{% t "security.diagram.https" %}</div>
+          <div class="dg-row"><div class="dg-box">{% t "security.diagram.db" %}</div><div class="dg-box">{% t "security.diagram.storage" %}</div></div>
+        </div>
+        <p class="note" style="margin-top:14px">{% t "security.diagram.note1" %} {% t "security.diagram.note2" %}</p>
+        <h3 style="font-size:1.35rem;margin-top:32px">{% t "security.controls.t" %}</h3>
+        <ul class="check-list" style="margin-top:18px">
+          <li><b>{% t "security.controls.1.t" %}</b>{% t "security.controls.1.s" %}</li>
+          <li><b>{% t "security.controls.2.t" %}</b>{% t "security.controls.2.s" %}</li>
+          <li><b>{% t "security.controls.3.t" %}</b>{% t "security.controls.3.s" %}</li>
+          <li><b>{% t "security.controls.4.t" %}</b>{% t "security.controls.4.s" %}</li>
+          <li><b>{% t "security.controls.5.t" %}</b>{% t "security.controls.5.s" %}</li>
+          <li><b>{% t "security.controls.6.t" %}</b>{% t "security.controls.6.s" %}</li>
+          <li><b>{% t "security.controls.7.t" %}</b>{% t "security.controls.7.s" %}</li>
+          <li><b>{% t "security.controls.8.t" %}</b>{% t "security.controls.8.s" %}</li>
         </ul>
       </div>
-      <div>
-        <div class="card tint"><h3>What we do not claim</h3>
-          <ul class="check-list">
-            <li class="no"><b>No clinical use</b><span>The demo uses fictional data only. Not for clinical decisions.</span></li>
-            <li class="no"><b>No digital signatures yet</b><span>A checksum shows a file is unchanged, not who issued it.</span></li>
-            <li class="no"><b>No completed compliance review</b><span>GDPR roles, DPIA, professional secrecy and hosting need review before real data.</span></li>
-            <li class="no"><b>No camera scanning yet</b><span>The clinician pastes the token in this version; scanning is a later step.</span></li>
-            <li class="no"><b>No medical device functions</b><span>No diagnosis, warnings or risk scores.</span></li>
+      <div style="display:grid;gap:16px">
+        <div class="card tint">
+          <h3>{% t "security.not.t" %}</h3>
+          <ul class="check-list" style="margin-top:14px">
+            <li class="no"><b>{% t "security.not.1.t" %}</b>{% t "security.not.1.s" %}</li>
+            <li class="no"><b>{% t "security.not.2.t" %}</b>{% t "security.not.2.s" %}</li>
+            <li class="no"><b>{% t "security.not.3.t" %}</b>{% t "security.not.3.s" %}</li>
+            <li class="no"><b>{% t "security.not.4.t" %}</b>{% t "security.not.4.s" %}</li>
+            <li class="no"><b>{% t "security.not.5.t" %}</b>{% t "security.not.5.s" %}</li>
           </ul>
         </div>
-        <div class="note" style="margin-top:14px">Independent security review, backup and restore rehearsal and deployment rehearsal are gates before any real-data pilot.</div>
+        <p class="note">{% t "security.note" %}</p>
       </div>
     </div>
   </div>

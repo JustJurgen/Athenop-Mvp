@@ -1,81 +1,154 @@
 {% extends "website/base.html" %}
-{% block title %}Patient-controlled permission for health documents{% endblock %}
+{% load site_i18n %}
+{% block title %}{% t "home.title" %}{% endblock %}
 {% block content %}
 <section class="hero">
+  <img class="mark-bg" src="{{ SITE.mark }}" alt="" aria-hidden="true">
   <div class="wrap">
-    <div class="pill-row">
-      <span class="badge info">Belgium first</span>
-      <span class="badge info">EHDS-ready direction</span>
-      <span class="badge ok">Deny by default</span>
-      <span class="badge orange">Working MVP, fictional data</span>
+    <div>
+      <p class="eyebrow">{% t "home.hero.eyebrow" %}</p>
+      <h1>{% t "home.hero.h1" %}</h1>
+      <p class="lead">{% t "home.hero.lead" %}</p>
+      <div class="actions">
+        <a class="btn btn-mint" href="{% url 'website:demo' %}">{% t "home.hero.demo" %}</a>
+        <a class="btn btn-outline" href="{% url 'website:funding' %}">{% t "home.hero.funding" %}</a>
+      </div>
     </div>
-    <h1>One document. One clinician. One purpose. One period. The patient decides.</h1>
-    <p class="lead">AthenOp is a patient-controlled identity, consent and evidence layer. It sits beside existing hospital and clinic systems and never replaces them. A patient approves exactly one document for exactly one clinician; the clinician verifies that permission with a one-time QR code; every step leaves a record the patient can see and revoke.</p>
-    <div class="actions">
-      <a class="btn primary" href="{% url 'website:demo' %}">Try the 5-minute demo</a>
-      <a class="btn secondary" href="{% url 'website:for_clinics' %}">For clinics and pilots</a>
-      <a class="btn secondary" href="{% url 'website:funding' %}">Investors &amp; public funding</a>
+    <div class="mock" aria-hidden="true">
+      <div class="mock-card">
+        <h3>{% t "home.card.title" %}</h3>
+        <dl style="margin:0">
+          <div class="mock-row"><dt>{% t "home.card.clinician" %}</dt><dd>{% t "home.card.clinician_value" %}</dd></div>
+          <div class="mock-row"><dt>{% t "home.card.document" %}</dt><dd>{% t "home.card.document_value" %}</dd></div>
+          <div class="mock-row"><dt>{% t "home.card.purpose" %}</dt><dd>{% t "home.card.purpose_value" %}</dd></div>
+          <div class="mock-row"><dt>{% t "home.card.valid" %}</dt><dd>{% t "home.card.valid_value" %}</dd></div>
+        </dl>
+        <div class="mock-actions"><span class="btn btn-navy">{% t "label.approve" %}</span><span class="btn mock-decline">{% t "label.decline" %}</span></div>
+        <p class="mock-foot">{% t "home.card.footnote" %}</p>
+      </div>
+      <div class="mock-result"><span class="status status-ok">{% t "status.verified" %}</span><span><b>{% t "home.card.result.t" %}</b><span>{% t "home.card.result.s" %}</span></span></div>
     </div>
   </div>
 </section>
 
-<section class="block">
+<section class="wrap">
+  <ul class="facts" style="list-style:none;padding:0;margin:0">
+    <li class="fact"><b>{% t "home.facts.deny.t" %}</b><span>{% t "home.facts.deny.s" %}</span></li>
+    <li class="fact"><b>{% t "home.facts.qr.t" %}</b><span>{% t "home.facts.qr.s" %}</span></li>
+    <li class="fact"><b>{% t "home.facts.audit.t" %}</b><span>{% t "home.facts.audit.s" %}</span></li>
+    <li class="fact"><b>{% t "home.facts.tests.t" n=SITE.tests %}</b><span>{% t "home.facts.tests.s" %}</span></li>
+  </ul>
+</section>
+
+<section class="section">
   <div class="wrap">
-    <h2>The file exists. It is not available at the moment of the decision.</h2>
-    <p class="sub">Records sit in GP systems, hospitals, pharmacies and national portals that do not talk to each other. A shared server is a breach target, and a log that one operator can rewrite is not evidence. Patients, clinicians and privacy officers each lose something.</p>
+    <div class="section-head">
+      <p class="eyebrow">{% t "home.problem.title" %}</p>
+      <p class="lead">{% t "home.problem.text" %}</p>
+    </div>
     <div class="grid c3">
-      <div class="card"><div class="ico">◉</div><h3>For patients</h3><p>See who asks, why, for which document and until when. Approve or decline with one tap. Revoke at any time and know the next check is refused.</p></div>
-      <div class="card"><div class="ico">✚</div><h3>For clinicians</h3><p>Request one item for one purpose, verify with a one-time code, and receive only the permitted item. No wallet to install, no browsing of a whole file.</p></div>
-      <div class="card"><div class="ico">⚙</div><h3>For privacy officers</h3><p>An append-only trail of every request, decision, check and refusal, with the exact reason. Even we cannot edit it: the database refuses.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></div><h3>{% t "home.audience.patients.t" %}</h3><p>{% t "home.audience.patients.s" %}</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg></div><h3>{% t "home.audience.clinicians.t" %}</h3><p>{% t "home.audience.clinicians.s" %}</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>{% t "home.audience.privacy.t" %}</h3><p>{% t "home.audience.privacy.s" %}</p></div>
     </div>
   </div>
 </section>
 
-<section class="block alt">
+<section class="section alt">
   <div class="wrap">
-    <h2>How one permission works</h2>
-    <p class="sub">The whole journey takes under five minutes in the demo and is the same in a pilot.</p>
+    <div class="section-head">
+      <h2>{% t "home.how.title" %}</h2>
+      <p class="lead">{% t "home.how.sub" %}</p>
+    </div>
+    <div class="steps-3">
+      <div class="step"><h3>{% t "home.how.1.t" %}</h3><p>{% t "home.how.1.s" %}</p></div>
+      <div class="step"><h3>{% t "home.how.2.t" %}</h3><p>{% t "home.how.2.s" %}</p></div>
+      <div class="step"><h3>{% t "home.how.3.t" %}</h3><p>{% t "home.how.3.s" %}</p></div>
+      <div class="step revoke"><h3>{% t "home.how.revoke.t" %}</h3><p>{% t "home.how.revoke.s" %}</p></div>
+    </div>
+    <p style="margin-top:22px"><a class="text-link" href="{% url 'website:how_it_works' %}">{% t "home.how.link" %}</a></p>
+  </div>
+</section>
+
+<section class="band section">
+  <img class="mark-bg" src="{{ SITE.mark }}" alt="" aria-hidden="true">
+  <div class="wrap">
     <div class="two">
-      <ol class="steps">
-        <li><b>A clinician asks for one document</b><span>Purpose and expiry are mandatory. The clinic must be linked to the patient, or the request is refused and audited.</span></li>
-        <li><b>The patient decides</b><span>Approve, decline or cancel. Approval creates exactly one permission with exactly this scope. Nothing else is shared.</span></li>
-        <li><b>The clinician verifies a one-time code</b><span>The server re-checks the current permission, the clinician, the clinic and the document's checksum before anything is shown.</span></li>
-        <li><b>The patient can revoke at any time</b><span>Revocation takes effect immediately. The next check is denied, even if the code is still fresh.</span></li>
-      </ol>
       <div>
-        <div class="card tint">
-          <h3>Three answers, never a guess</h3>
-          <p><span class="badge ok">VERIFIED</span> every check passed; only the permitted item is returned.</p>
-          <p><span class="badge no">DENIED</span> a check failed; no protected content leaves the server.</p>
-          <p><span class="badge wait">UNKNOWN</span> the service could not decide. The screen never says "verified" unless the server answer is exactly that.</p>
-        </div>
-        <div class="card" style="margin-top:14px">
-          <h3>Built and tested, not just designed</h3>
-          <ul class="check-list">
-            <li><b>102 automated tests</b><span>including every refused path: anonymous, wrong clinic, other patient, replay, expired, revoked, changed document, service down.</span></li>
-            <li><b>Append-only audit at the database level</b><span>UPDATE and DELETE are refused by triggers, not only by the application.</span></li>
-            <li><b>Tokens stored hashed, one-time, five minutes</b><span>The QR code contains a random token and nothing else.</span></li>
-          </ul>
-        </div>
+        <p class="eyebrow">{% t "nav.demo" %}</p>
+        <h2>{% t "home.golden.title" %}</h2>
+        <p class="lead" style="margin-top:14px">{% t "home.golden.text" %}</p>
+        <div class="actions"><a class="btn btn-mint" href="{% url 'website:demo' %}">{% t "home.golden.cta" %}</a></div>
+      </div>
+      <div class="flow">
+        <ul>
+          <li>{% t "home.golden.1" %}</li>
+          <li>{% t "status.verified" as v %}{% t "home.golden.2" status=v %}</li>
+          <li>{% t "home.golden.3" %}</li>
+          <li>{% t "status.denied" as d %}{% t "home.golden.4" status=d %}</li>
+        </ul>
       </div>
     </div>
   </div>
 </section>
 
-<section class="block">
+<section class="section">
   <div class="wrap">
-    <h2>Why now</h2>
-    <p class="sub">The European Health Data Space makes consent evidence and interoperability a dated duty for providers. Most small and mid-sized clinics will not build that evidence layer themselves.</p>
-    <div class="timeline">
-      <div><b>26 March 2027</b><span>General application</span><p>National authorities and access bodies in place.</p></div>
-      <div><b>26 March 2028</b><span>EHR system duties</span><p>Obligations for EHR systems begin.</p></div>
-      <div><b>26 March 2029</b><span>Priority category 1</span><p>Patient summary, ePrescription and dispensation exchangeable.</p></div>
-      <div><b>26 March 2031</b><span>Priority category 2</span><p>Images, laboratory results and discharge reports.</p></div>
+    <div class="section-head">
+      <h2>{% t "home.now.title" %}</h2>
+      <p class="lead">{% t "home.now.text" %}</p>
     </div>
-    <p style="margin-top:22px; font-size:13px; color:var(--muted)">Dates follow Regulation (EU) 2025/327 as understood in October 2026. Re-check the Official Journal before a contract cites a date.</p>
-    <div class="actions" style="margin-top:22px">
-      <a class="btn ghost" href="{% url 'website:technology' %}">Our architecture and roadmap</a>
-      <a class="btn ghost" href="{% url 'website:funding' %}">Funding routes for Flanders and Europe</a>
+    <ol class="timeline four">
+      {% for item in timeline %}<li><b>{% t item.date %}</b><strong>{% t item.title %}</strong><p>{% t item.text %}</p></li>{% endfor %}
+    </ol>
+    <p class="note muted" style="margin-top:28px">{% t "home.now.note" %}</p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>{% t "home.security.title" %}</h2>
+    </div>
+    <div class="grid c2">
+      <div class="card"><h3>{% t "home.security.1.t" %}</h3><p>{% t "home.security.1.s" %}</p></div>
+      <div class="card"><h3>{% t "home.security.2.t" %}</h3><p>{% t "home.security.2.s" %}</p></div>
+      <div class="card"><h3>{% t "home.security.3.t" %}</h3><p>{% t "home.security.3.s" %}</p></div>
+      <div class="card"><h3>{% t "home.security.4.t" %}</h3><p>{% t "home.security.4.s" %}</p></div>
+    </div>
+    <p style="margin-top:24px"><a class="text-link" href="{% url 'website:security' %}">{% t "home.security.link" %}</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>{% t "home.funding.title" %}</h2>
+        <p class="lead" style="margin-top:14px">{% t "home.funding.text" %}</p>
+        <p style="margin-top:22px"><a class="text-link" href="{% url 'website:funding' %}">{% t "home.funding.link" %}</a></p>
+      </div>
+      <div class="kpis three">
+        <div class="kpi"><b>{{ SITE.tests }}</b><span>{% t "funding.kpi.tests.s" %}</span></div>
+        <div class="kpi"><b>5 min</b><span>{% t "funding.kpi.minutes.s" %}</span></div>
+        <div class="kpi"><b>0</b><span>{% t "funding.kpi.zero.s" %}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>{% t "home.about.title" %}</h2>
+        <p class="lead" style="margin-top:14px">{% t "home.about.text" %}</p>
+        <div class="actions">
+          <a class="btn btn-ghost" href="{% url 'website:about' %}#team">{% t "home.about.team" %}</a>
+          <a class="btn btn-navy" href="{% url 'website:about' %}#contact">{% t "home.about.contact" %}</a>
+        </div>
+      </div>
+      <div class="card navy"><h3>{% t "home.golden.title" %}</h3><p>{% t "home.golden.1" %} {% t "status.verified" as v %}{% t "home.golden.2" status=v %} {% t "home.golden.3" %} {% t "status.denied" as d %}{% t "home.golden.4" status=d %}</p></div>
     </div>
   </div>
 </section>

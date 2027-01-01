@@ -1,48 +1,113 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static site_i18n %}<!DOCTYPE html>
+<html lang="{{ SITE.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AthenOp: patient-controlled permission for one health document, one clinician, one purpose and one period. Every step leaves a record the patient can see.">
+  <meta name="description" content="{% t "site.description" %}">
   <meta name="referrer" content="same-origin">
-  <title>{% block title %}Home{% endblock %} - {{ SITE.name }}</title>
-  <link rel="icon" href="{% static 'website/favicon.svg' %}" type="image/svg+xml">
+  <meta name="theme-color" content="#10243A">
+  <title>{% block title %}{% endblock %} - {{ SITE.name }}</title>
+  <link rel="icon" href="{% static 'branding/favicon.ico' %}" sizes="any">
+  <link rel="icon" href="{% static 'branding/favicon-32.png' %}" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="{% static 'branding/apple-touch-icon.png' %}">
+  {% for l in SITE.languages %}<link rel="alternate" hreflang="{{ l.code }}" href="{{ l.href }}">{% endfor %}
   <link rel="stylesheet" href="{% static 'website/site.css' %}">
   <script src="{% static 'website/site.js' %}" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to main content</a>
+<a class="skip-link" href="#main">{% t "site.skip" %}</a>
 {% if SITE.demo_mode %}<div class="demo-strip" role="status">{{ SITE.demo_banner }}</div>{% endif %}
-<header class="site">
+<header class="site-header">
   <div class="wrap">
-    <a class="brand" href="{% url 'website:home' %}" aria-label="{{ SITE.name }} home"><span class="mark" aria-hidden="true">+</span>{{ SITE.name }}</a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mainnav">Menu</button>
-    <nav class="main" id="mainnav" aria-label="Main">
-      <a href="{% url 'website:how_it_works' %}" {% if active == 'how' %}aria-current="page"{% endif %}>How it works</a>
-      <a href="{% url 'website:for_clinics' %}" {% if active == 'clinics' %}aria-current="page"{% endif %}>For clinics</a>
-      <a href="{% url 'website:security' %}" {% if active == 'security' %}aria-current="page"{% endif %}>Security &amp; privacy</a>
-      <a href="{% url 'website:technology' %}" {% if active == 'technology' %}aria-current="page"{% endif %}>Technology</a>
-      <a href="{% url 'website:funding' %}" {% if active == 'funding' %}aria-current="page"{% endif %}>Investors &amp; funding</a>
-      <a href="{% url 'website:about' %}" {% if active == 'about' %}aria-current="page"{% endif %}>About &amp; contact</a>
-      <a class="cta" href="{% url 'website:demo' %}" {% if active == 'demo' %}aria-current="page"{% endif %}>Try the demo</a>
+    <a class="brand" href="{% url 'website:home' %}" aria-label="{{ SITE.name }}">
+      <img src="{{ SITE.logo }}" alt="" width="34" height="34">{{ SITE.name }}
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="{% url 'website:how_it_works' %}" {% if active == 'how' %}aria-current="page"{% endif %}>{% t "nav.how" %}</a>
+      <a href="{% url 'website:for_clinics' %}" {% if active == 'clinics' %}aria-current="page"{% endif %}>{% t "nav.clinics" %}</a>
+      <a href="{% url 'website:security' %}" {% if active == 'security' %}aria-current="page"{% endif %}>{% t "nav.security" %}</a>
+      <a href="{% url 'website:technology' %}" {% if active == 'technology' %}aria-current="page"{% endif %}>{% t "nav.technology" %}</a>
+      <a href="{% url 'website:funding' %}" {% if active == 'funding' %}aria-current="page"{% endif %}>{% t "nav.funding" %}</a>
+      <a href="{% url 'website:about' %}" {% if active == 'about' %}aria-current="page"{% endif %}>{% t "nav.about" %}</a>
     </nav>
+    <details class="header-control lang" data-header-control>
+      <summary aria-label="{% t "site.lang.switch" %}">
+        <img class="lang-flag" src="{{ SITE.active_flag }}" alt="" width="22" height="16.5"><span>{{ SITE.lang|upper }}</span>
+        <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </summary>
+      <ul class="lang-menu">
+        {% for l in SITE.languages %}
+        <li><a href="{{ l.url }}" hreflang="{{ l.code }}" {% if l.active %}aria-current="true"{% endif %}>
+          <img class="lang-flag" src="{{ l.flag }}" alt="" width="22" height="16.5"><span>{{ l.name }}</span>
+          {% if l.active %}<span class="tick" aria-hidden="true">✓</span><span class="sr-only">{% t "site.lang.current" name=l.name %}</span>{% endif %}
+        </a></li>
+        {% endfor %}
+      </ul>
+    </details>
+    <a class="btn btn-navy btn-sm header-cta" href="{% url 'website:demo' %}" {% if active == 'demo' %}aria-current="page"{% endif %}>{% t "nav.demo" %}</a>
+    <details class="header-control nav-toggle" data-header-control>
+      <summary aria-label="{% t "site.menu" %}">
+        <svg class="icon-open" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </summary>
+      <nav class="nav-sheet" aria-label="Mobile">
+        <a href="{% url 'website:how_it_works' %}" {% if active == 'how' %}aria-current="page"{% endif %}>{% t "nav.how" %}</a>
+        <a href="{% url 'website:for_clinics' %}" {% if active == 'clinics' %}aria-current="page"{% endif %}>{% t "nav.clinics" %}</a>
+        <a href="{% url 'website:security' %}" {% if active == 'security' %}aria-current="page"{% endif %}>{% t "nav.security" %}</a>
+        <a href="{% url 'website:technology' %}" {% if active == 'technology' %}aria-current="page"{% endif %}>{% t "nav.technology" %}</a>
+        <a href="{% url 'website:funding' %}" {% if active == 'funding' %}aria-current="page"{% endif %}>{% t "nav.funding" %}</a>
+        <a href="{% url 'website:about' %}" {% if active == 'about' %}aria-current="page"{% endif %}>{% t "nav.about" %}</a>
+        <a class="nav-cta" href="{% url 'website:demo' %}" {% if active == 'demo' %}aria-current="page"{% endif %}>{% t "nav.demo" %}</a>
+        <div class="nav-sheet-langs" role="group" aria-label="{% t "site.lang.label" %}">
+          <p class="nav-sheet-caption">{% t "site.lang.label" %}</p>
+          {% for l in SITE.languages %}
+          <a href="{{ l.url }}" hreflang="{{ l.code }}" {% if l.active %}aria-current="true"{% endif %}><img class="lang-flag" src="{{ l.flag }}" alt="" width="22" height="16.5">{{ l.name }}<span class="code">{{ l.code|upper }}</span>{% if l.active %}<span class="tick" aria-hidden="true">✓</span><span class="sr-only">{% t "site.lang.current" name=l.name %}</span>{% endif %}</a>
+          {% endfor %}
+        </div>
+      </nav>
+    </details>
   </div>
 </header>
 <main id="main">
 {% block content %}{% endblock %}
 </main>
-<footer class="site">
+<footer class="site-footer">
   <div class="wrap">
     <div>
-      <strong style="color:#fff">{{ SITE.name }}</strong><br>
-      {{ SITE.tagline }}<br>
-      <span style="font-size:13px">Version {{ SITE.version }} · Built in Leuven, Belgium · Launch market: Belgium; expansion: the Netherlands and France.</span>
+      <a class="footer-brand" href="{% url 'website:home' %}"><img src="{{ SITE.logo }}" alt="" width="34" height="34">{{ SITE.name }}</a>
+      <p>{% t "footer.tagline" %}</p>
+      <div class="footer-lang">
+        {% for l in SITE.languages %}
+        <a href="{{ l.url }}" hreflang="{{ l.code }}" {% if l.active %}aria-current="true"{% endif %}><img class="lang-flag" src="{{ l.flag }}" alt="" width="22" height="16.5">{{ l.name }}</a>
+        {% endfor %}
+      </div>
     </div>
     <div>
-      {% if SITE.demo_mode %}<span style="color:#ffe9a8">All demonstration data is fictional. Not for clinical use.</span><br>{% endif %}
-      <a href="{% url 'website:security' %}">Security &amp; privacy</a> ·
-      <a href="{% url 'website:funding' %}">Investors &amp; funding</a> ·
-      <a href="{% url 'website:about' %}">Contact</a>
+      <h4>{% t "footer.product" %}</h4>
+      <ul>
+        <li><a href="{% url 'website:how_it_works' %}">{% t "nav.how" %}</a></li>
+        <li><a href="{% url 'website:for_clinics' %}">{% t "nav.clinics" %}</a></li>
+        <li><a href="{% url 'website:technology' %}">{% t "nav.technology" %}</a></li>
+        <li><a href="{% url 'website:demo' %}">{% t "footer.demo" %}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>{% t "footer.trust" %}</h4>
+      <ul>
+        <li><a href="{% url 'website:security' %}">{% t "nav.security" %}</a></li>
+        <li><a href="{% url 'website:funding' %}">{% t "nav.funding" %}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>{% t "footer.contact" %}</h4>
+      <ul>
+        <li><a href="{% url 'website:about' %}#contact">{% t "about.contact.t" %}</a></li>
+        <li><a href="{% url 'website:about' %}#team">{% t "about.team.t" %}</a></li>
+      </ul>
+    </div>
+    <div class="footer-bottom">
+      <span>{% t "footer.legal" year=SITE.year version=SITE.version %}</span>
+      {% if SITE.demo_mode %}<span>{% t "footer.fictional" %}</span>{% endif %}
     </div>
   </div>
 </footer>

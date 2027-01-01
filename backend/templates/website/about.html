@@ -1,30 +1,75 @@
 {% extends "website/base.html" %}
-{% block title %}About and contact{% endblock %}
+{% load site_i18n %}
+{% block title %}{% t "about.title" %}{% endblock %}
 {% block content %}
-<section class="block">
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">{% t "about.contact.where" %}</p>
+      <h2>{% t "about.title" %}</h2>
+      <p class="lead" style="margin-top:14px">{% t "about.lead" %}</p>
+    </div>
+    <div class="two">
+      <div>
+        <p class="lead" style="font-size:1rem">{% t "about.story" %}</p>
+        <p class="lead" style="font-size:1rem;margin-top:14px">{% t "about.story2" %}</p>
+        <p class="note" style="margin-top:22px">{% t "about.note" %}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="team">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>{% t "about.team.t" %}</h2>
+      <p class="lead">{% t "about.team.s" %}</p>
+    </div>
+    <ul class="team">
+      {% for m in team %}
+      <li class="member tone-{{ m.tone }}">
+        <span class="avatar">
+          <span aria-hidden="true">{{ m.initials }}</span>
+          {% if m.photo %}<img src="{{ m.photo }}" alt="" width="360" height="360" loading="lazy" decoding="async">{% else %}<span class="sr-only">{% t "about.team.photo" %}</span>{% endif %}
+        </span>
+        <span class="name{% if not m.name %} tba{% endif %}">{% if m.name %}{{ m.name }}{% else %}{% t "about.team.tba" %}{% endif %}</span>
+        <span class="role">{{ m.role }}</span>
+        {% if m.email %}<a class="mail" href="mailto:{{ m.email }}">{{ m.email }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="contact">
   <div class="wrap">
     <div class="two">
       <div>
-        <h2>About AthenOp</h2>
-        <p class="sub">Health data belongs to the person, not to a hospital, a vendor or a government. AthenOp returns control of medical identity and sharing to the patient, including where money, connectivity or capacity is missing.</p>
-        <p style="color:var(--muted)">AthenOp is an early-stage initiative from Leuven, Belgium, led by founder Jurgen Paulus. Belgium is the launch market; the Netherlands and France are expansion markets, each subject to Belgian pilot evidence and local review. The venture lead, technical architect, clinic product lead, privacy counsel and a part-time clinical safety adviser are the roles the pilot needs.</p>
-        <p style="color:var(--muted)">We are not another electronic health record, and we are not a chain looking for a use. We are the missing identity, consent and portable evidence layer, and the proof at the moment a clinician does not have the file.</p>
-        <div class="note info" style="margin-top:16px">This demonstration uses fictional data only. Nothing here is a legal opinion, a clinical claim or a regulatory authorisation.</div>
+        <h2>{% t "about.contact.t" %}</h2>
+        <p class="lead" style="margin-top:14px">{% t "about.contact.s" %}</p>
+        <div class="contact-facts">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{% t "about.contact.where" %}</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>{% t "about.contact.response" %}</span></div>
+        </div>
       </div>
-      <div class="card" id="enquiry">
-        <h3>Pilot, partner or investor enquiry</h3>
+      <div class="card">
+        <h3>{% t "form.title" %}</h3>
         {% if messages %}
-          <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+          <ul class="messages" style="margin-top:16px">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
         {% endif %}
-        <form method="post" action="{% url 'website:enquiry' %}" class="enquiry" novalidate>
+        <form method="post" action="{% url 'website:enquiry' %}" class="enquiry" style="margin-top:16px" novalidate>
           {% csrf_token %}
           {% for field in form %}
-            {% if field.name == 'website' %}<div class="hp"><label>Website<input type="text" name="{{ field.name }}" tabindex="-1" autocomplete="off" aria-hidden="true"></label></div>
-            {% elif field.name == 'message' %}<label class="full">{{ field.label }} {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}{{ field }}{% if field.errors %}<span class="err">{{ field.errors.0 }}</span>{% endif %}</label>
-            {% else %}<label>{{ field.label }} {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}{{ field }}{% if field.errors %}<span class="err">{{ field.errors.0 }}</span>{% endif %}</label>{% endif %}
+            {% if field.name == 'website' %}<div class="hp"><label>{{ field.label }}<input type="text" name="{{ field.name }}" tabindex="-1" autocomplete="off" aria-hidden="true"></label></div>
+            {% else %}
+            <label class="{% if field.name == 'message' %}full{% endif %}">{{ field.label }} {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}
+              {{ field }}
+              {% if field.errors %}<span class="err">{{ field.errors.0 }}</span>{% endif %}
+            </label>
+            {% endif %}
           {% endfor %}
-          <div class="full"><button class="btn primary" type="submit">Send enquiry</button></div>
-          <p class="full" style="color:var(--muted); font-size:13px; margin:0">We store your message to reply to it. We never ask for health data. Five messages per hour per connection.</p>
+          <div class="full"><button class="btn btn-navy btn-block" type="submit">{% t "form.submit" %}</button></div>
+          <p class="full hint">{% t "form.privacy" %}</p>
         </form>
       </div>
     </div>

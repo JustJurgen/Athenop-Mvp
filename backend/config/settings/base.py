@@ -7,6 +7,8 @@ from pathlib import Path
 # BASE_DIR = backend/
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 REPO_DIR = BASE_DIR.parent
+# One folder with the logo, flags and team photos, shared by the website and the app.
+BRAND_ASSETS_DIR = REPO_DIR / "frontend" / "assets"
 
 
 def runtime_dir(path, what: str) -> Path:
@@ -97,6 +99,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.website.middleware.LanguageMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -192,7 +195,7 @@ CORS_URLS_REGEX = r"^/api/.*$"
 # Static files / private storage -------------------------------------------------
 STATIC_URL = "/static/"
 STATIC_ROOT = runtime_dir(BASE_DIR / "var" / "static", "static files")
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_DIRS = [BASE_DIR / "static", BRAND_ASSETS_DIR]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
@@ -218,6 +221,8 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_BYTES + 1024 * 1024
 USE_TZ = True
 TIME_ZONE = "Europe/Brussels"
 LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("nl", "Nederlands"), ("fr", "Français"), ("es", "Español")]
+USE_I18N = True
 
 # Cache / logging ------------------------------------------------------------------
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

@@ -51,5 +51,5 @@ def _actor_label(event: AuditEvent) -> str:
         return "System"
     name = event.actor.full_name
     if event.organisation_id is not None:
-        return f"{name} ({event.organisation.name})"
+        return f"{name} · {event.organisation.name}"  # never nested brackets when a name itself contains brackets
     return name

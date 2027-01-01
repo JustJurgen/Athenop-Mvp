@@ -1,14 +1,19 @@
-"""Public website: plain Django templates (ADR-0011). No app screens live here."""
+"""Public website: plain Django templates (ADR-0011). No app screens live here.
+
+English is served at "/", Dutch, French and Spanish under /nl/, /fr/ and /es/ (see
+middleware.LanguageMiddleware). Every visible text comes from `translations/`.
+"""
 
 import json
 from datetime import timedelta
+from pathlib import Path
 
 from apps.audit.services import client_ip_from
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db import connection
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -16,16 +21,33 @@ from django.views.decorators.http import require_POST
 from .forms import PilotEnquiryForm
 from .funding_data import EHDS_TIMELINE, FUNDING_ROUTES, SCENARIOS
 from .models import PilotEnquiry
+from .team import team_members
+from .translations import DEFAULT, LANGUAGE_CODES, translate
 
 ENQUIRY_LIMIT_PER_HOUR = 5
+DEMO_ROLES = ("patient", "clinician", "admin")
+
+
+def _language(request) -> str:
+    return getattr(request, "LANGUAGE_CODE", DEFAULT)
 
 
 def _page(request, template: str, **ctx):
-    return render(request, f"website/{template}.html", ctx)
+    return render(request, f"website/{template}.html", {**ctx, "language": _language(request)})
 
 
 def home(request):
-    return _page(request, "home", active="home")
+    return _page(request, "home", active="home", timeline=EHDS_TIMELINE[:4])
+
+
+def favicon(request):
+    """Browsers and the app page ask for /favicon.ico by default: the brand icon, straight from the brand folder."""
+    icon = Path(settings.BRAND_ASSETS_DIR) / "branding" / "favicon.ico"
+    if not icon.is_file():
+        raise Http404("No favicon.ico in the brand folder")
+    response = FileResponse(icon.open("rb"), content_type="image/x-icon")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 def how_it_works(request):
@@ -51,16 +73,32 @@ def funding(request):
 
 
 def about(request):
-    return _page(request, "about", active="about", form=PilotEnquiryForm())
+    language = _language(request)
+    return _page(
+        request,
+        "about",
+        active="about",
+        form=PilotEnquiryForm(language=language),
+        team=team_members(language),
+    )
 
 
 def demo(request):
+    app_url = settings.FLET_APP_URL + ("&" if "?" in settings.FLET_APP_URL else "?") + f"lang={_language(request)}"
     return _page(
         request,
         "demo",
         active="demo",
-        app_url=settings.FLET_APP_URL,
-        demo_password=settings.DEMO_PASSWORD if settings.DEMO_MODE else "",
+        app_url=app_url,
+        roles=[
+            {
+                "key": role,
+                "url": f"{app_url}&role={role}",
+                "name": translate(_language(request), f"demo.role.{role}"),
+                "desc": f"demo.role.{role}.s",
+            }
+            for role in DEMO_ROLES
+        ],
         demo_accounts=_demo_accounts(),
     )
 
@@ -75,9 +113,35 @@ def _demo_accounts():
     )
 
 
+def set_language(request, code: str):
+    """Remember a language choice and continue on the same page in that language."""
+    from .middleware import LANGUAGE_COOKIE, LANGUAGE_COOKIE_AGE, language_without_prefix
+
+    if code not in LANGUAGE_CODES:
+        raise Http404
+    target = request.GET.get("next", "/")
+    if not target.startswith("/") or target.startswith("//"):  # only pages of this site
+        target = "/"
+    path, _, query = target.partition("?")
+    path = language_without_prefix(path)
+    if code != DEFAULT:
+        path = f"/{code}{path}"
+    response = redirect(path + (f"?{query}" if query else ""))
+    response.set_cookie(
+        LANGUAGE_COOKIE,
+        code,
+        max_age=LANGUAGE_COOKIE_AGE,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure(),
+    )
+    return response
+
+
 @require_POST
 def enquiry(request):
-    form = PilotEnquiryForm(request.POST)
+    language = _language(request)
+    form = PilotEnquiryForm(request.POST, language=language)
     ip = client_ip_from(request)
     recent = (
         PilotEnquiry.objects.filter(client_ip=ip, created_at__gte=timezone.now() - timedelta(hours=1)).count()
@@ -85,14 +149,14 @@ def enquiry(request):
         else 0
     )
     if recent >= ENQUIRY_LIMIT_PER_HOUR:
-        messages.error(request, "Too many messages from this connection. Please try again later.")
+        messages.error(request, translate(language, "form.msg.limit"))
         return redirect("website:about")
     if not form.is_valid():
-        messages.error(request, "Please check the highlighted fields.")
-        return _page(request, "about", active="about", form=form)
+        messages.error(request, translate(language, "form.msg.invalid"))
+        return _page(request, "about", active="about", form=form, team=team_members(language))
     data = {k: v for k, v in form.cleaned_data.items() if k != "website"}
     PilotEnquiry.objects.create(**data, country="BE", client_ip=ip)
-    messages.success(request, "Thank you. We will reply within two working days.")
+    messages.success(request, translate(language, "form.msg.sent"))
     return redirect("website:about")
 
 
@@ -126,13 +190,14 @@ def config(request):
         "demo_accounts": _demo_accounts(),
         "challenge_ttl_seconds": settings.CHALLENGE_TTL_SECONDS,
         "demo_banner": settings.DEMO_BANNER if settings.DEMO_MODE else "",
+        "languages": list(LANGUAGE_CODES),
     }
     return HttpResponse(json.dumps(body), content_type="application/json", headers={"Cache-Control": "no-store"})
 
 
 @staff_member_required
 def enquiries(request):
-    """Superuser-only list of pilot enquiries (also in the admin)."""
+    """Superuser-only list of pilot enquiries (also in the admin). Internal page, English only."""
     items = PilotEnquiry.objects.all()[:200]
     return render(request, "website/enquiries.html", {"items": items, "active": ""})
 

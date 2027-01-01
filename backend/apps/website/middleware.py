@@ -60,3 +60,67 @@ class ApiErrorJsonMiddleware:
                 {"error": code, "message": "The request could not be completed."}, status=response.status_code
             )
         return response
+
+
+# -- languages --------------------------------------------------------------------------
+# English lives at "/", the other languages under /nl/, /fr/ and /es/. The choice is kept in
+# a cookie; switching goes through the `set_language` view (see views.py).
+
+LANGUAGE_COOKIE = "athenop_lang"
+LANGUAGE_COOKIE_AGE = 365 * 24 * 3600
+
+
+def language_without_prefix(path: str) -> str:
+    """The path with a leading language code removed."""
+    from apps.website.translations import LANGUAGE_CODES
+
+    for code in LANGUAGE_CODES:
+        if path == f"/{code}" or path.startswith(f"/{code}/"):
+            return path[len(code) + 1 :] or "/"
+    return path
+
+
+class LanguageMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.utils.translation import activate, deactivate, get_language_from_path
+
+        language = get_language_from_path(request.path_info)
+        active = language or "en"
+        activate(active)  # makes {% url %} produce the address in the page's language
+        request.LANGUAGE_CODE = active
+        try:
+            response = self.get_response(request)
+        finally:
+            deactivate()
+
+        if language:
+            # A visit in a language is a choice: remember it.
+            if request.COOKIES.get(LANGUAGE_COOKIE) != language:
+                response.set_cookie(
+                    LANGUAGE_COOKIE,
+                    language,
+                    max_age=LANGUAGE_COOKIE_AGE,
+                    httponly=True,
+                    samesite="Lax",
+                    secure=request.is_secure(),
+                )
+            return response
+
+        remembered = request.COOKIES.get(LANGUAGE_COOKIE)
+        if (
+            remembered
+            and remembered != "en"
+            and request.method == "GET"
+            and response.status_code == 200
+            and "text/html" in response.get("Content-Type", "")
+        ):
+            # Same page, in the language the visitor chose earlier.
+            query = request.META.get("QUERY_STRING", "")
+            target = f"/{remembered}{request.path_info}" + (f"?{query}" if query else "")
+            from django.http import HttpResponseRedirect
+
+            return HttpResponseRedirect(target)
+        return response

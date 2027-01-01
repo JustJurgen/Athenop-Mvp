@@ -20,12 +20,12 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-TEAL = RGBColor(0x09, 0x6D, 0x68)
-NAVY = RGBColor(0x10, 0x2E, 0x39)
+TEAL = RGBColor(0x17, 0x7A, 0x78)  # Deep Teal: readable accent text on white
+NAVY = RGBColor(0x10, 0x24, 0x3A)  # the brand navy
 MUTED = RGBColor(0x53, 0x67, 0x73)
 AMBER = "B77A22"
-TEAL_FILL = "E6F2F0"
-PAPER_FILL = "F3F7F7"
+TEAL_FILL = "E3F5EC"  # soft mint
+PAPER_FILL = "F7F5EE"  # warm cream
 RED_FILL = "FBE9E7"
 
 
@@ -222,7 +222,7 @@ def build(out: Path, shots: Path) -> None:
     bullet(
         doc,
         "waaronder elk geweigerd pad (anoniem, verkeerde kliniek, andere patiënt, hergebruik, verlopen, ingetrokken, gewijzigd document, dienst onbereikbaar).",
-        "102 geautomatiseerde tests, ",
+        "243 geautomatiseerde tests, ",
     )
     bullet(
         doc,
@@ -258,7 +258,7 @@ def build(out: Path, shots: Path) -> None:
             [
                 "App",
                 "Flet 1.2 (Flutter) voor web, iOS, Android en desktop",
-                "Aanmelden, aanvraag doen, goedkeuren of weigeren, QR-code tonen met aftelling, token plakken en verifiëren, resultaat met alleen het toegestane document, activiteit en kliniekgebeurtenissen.",
+                "Aanmelden, aanvraag doen, goedkeuren of weigeren, QR-code tonen met aftelling, token plakken en verifiëren, resultaat met alleen het toegestane document, activiteit en kliniekgebeurtenissen. Volledig meertalig: Engels (standaard), Nederlands, Frans en Spaans.",
             ],
             [
                 "Gedeeld contract",
@@ -269,6 +269,11 @@ def build(out: Path, shots: Path) -> None:
                 "Database",
                 "SQLite lokaal, PostgreSQL in productie",
                 "UUID-sleutels, databankbeperkingen, triggers die de auditlog onveranderlijk maken.",
+            ],
+            [
+                "Huisstijl en talen",
+                "frontend/assets (logo, pictogrammen, SVG-vlaggen, teamfoto's); vertaaltabellen",
+                "Logo, opstartschererm, tabbladpictogram en teamfoto's zijn losse bestanden die je vervangt zonder code aan te passen. Website én app zijn er in het Engels (standaard), Nederlands, Frans en Spaans; elke ontbrekende tekst valt terug op het Engels, nooit op een lege sleutel.",
             ],
             [
                 "Launcher",

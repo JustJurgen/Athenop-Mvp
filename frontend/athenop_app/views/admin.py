@@ -10,37 +10,31 @@ from ..state import Session
 
 
 async def events(s: Session, box: ft.Container) -> None:
-    s.page_title.value = "Clinic events"
+    t = s.t
     events = await s.api.list_audit_events()
     denied = [e for e in events if e.outcome == "DENIED"]
     verified = [e for e in events if e.event_type == "VERIFICATION_VERIFIED"]
-    items = [
+    items: list[ft.Control] = [
         ft.Row(
             [
-                ui.status_badge("info", f"{len(events)} events"),
-                ui.status_badge("verified", f"{len(verified)} checks passed"),
-                ui.status_badge("denied", f"{len(denied)} refused"),
+                ui.status_badge("info", t("admin.events_count", n=len(events))),
+                ui.status_badge("verified", t("admin.passed_count", n=len(verified))),
+                ui.status_badge("denied", t("admin.refused_count", n=len(denied))),
             ],
             spacing=8,
             wrap=True,
         ),
         ui.card(
             ft.Row(
-                [
-                    ft.Icon(ft.Icons.SHIELD, color=C.TEAL),
-                    ui.text(
-                        "This log is append-only: no screen, no API and no administrator can edit or delete an event. A privacy officer can rebuild who asked, what was decided and which check passed or failed.",
-                        size=13,
-                    ),
-                ],
+                [ft.Icon(ft.Icons.SHIELD, color=C.TEAL), ui.text(t("admin.append_only_note"), size=13, expand=True)],
                 spacing=10,
             ),
             bgcolor=C.TEAL_LIGHT,
             border_color=None,
         ),
     ]
-    items += [ui.timeline_item(e, viewer_is_patient=False) for e in events] or [
-        ui.empty_state(ft.Icons.HISTORY, "No events yet for this clinic")
+    items += [ui.timeline_item(t, e, viewer_is_patient=False) for e in events] or [
+        ui.empty_state(ft.Icons.HISTORY, t("admin.no_events"))
     ]
     box.content = ft.Column(items, spacing=6, scroll=ft.ScrollMode.AUTO)
     s.page.update()

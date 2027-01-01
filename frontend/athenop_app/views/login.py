@@ -1,4 +1,4 @@
-"""Sign-in screen. Demo mode adds one-click role buttons (fictional accounts only)."""
+"""Sign-in screen. Demo mode adds one-click role buttons (fictional accounts only). Mobile first."""
 
 from __future__ import annotations
 
@@ -8,35 +8,27 @@ from athenop_shared.rules import ApiError
 
 from .. import components as ui
 from .. import config as C
+from ..i18n import FLAG_FILES, LANGUAGES
 from ..state import Session
+
+# demo account key, translation key of the role, fictional name, icon
+ROLE_CARDS = (
+    ("patient", "role.patient_short", "Alex Example", ft.Icons.PERSON),
+    ("clinician", "role.clinician_short", "Dr. Sam Example", ft.Icons.MEDICAL_SERVICES),
+    ("admin", "role.admin_short", "Robin Example", ft.Icons.ADMIN_PANEL_SETTINGS),
+)
 
 
 def _account_key(email: str) -> str:
     return email.split("@")[0]
 
 
-def _login_message(s: Session, err: ApiError) -> str:
-    """A paused account needs an action, not only "try again" - certainly during a demo."""
-    if err.code == str(ErrorCode.TOO_MANY_REQUESTS) and s.cfg.demo_mode:
-        return (
-            "Too many failed sign-ins. For security, signing in is paused for up to 15 minutes. "
-            "(Local demo: run ./start.sh --reset to continue immediately.)"
-        )
-    return err.user_message
-
-
-ROLE_CARDS = [
-    ("patient", "Patient", "Alex Example", "Approves, shows the QR code, revokes.", ft.Icons.PERSON),
-    ("clinician", "Clinician", "Dr. Sam Example", "Requests one document and verifies the code.", ft.Icons.MEDICAL_SERVICES),
-    ("admin", "Clinic admin", "Robin Example", "Sees the clinic's audit trail.", ft.Icons.ADMIN_PANEL_SETTINGS),
-]
-
-
 async def build(s: Session) -> ft.Control:
-    email = ui.field("Email", hint="you@example.org", autofocus=True)
-    password = ui.field("Password", password=True, hint="Your password")
+    t = s.t
+    email = ui.field(t("login.email"), hint=t("login.email_hint"), autofocus=not s.is_wide())
+    password = ui.field(t("login.password"), password=True, hint=t("login.password_hint"))
     error_text = ft.Text("", color=C.RED, size=13, visible=False)
-    sign_in = ui.primary_button("Sign in", None, icon=ft.Icons.LOGIN, expand=True)
+    sign_in = ui.primary_button(t("login.submit"), None, icon=ft.Icons.LOGIN, expand=True)
 
     async def do_login(e=None):
         error_text.visible = False
@@ -48,127 +40,153 @@ async def build(s: Session) -> ft.Control:
                 error_text.visible = True
                 s.page.update()
                 return
-        s.snack(f"Welcome, {s.me.full_name}", "success")
+        s.snack(t("login.welcome", name=s.me.full_name), "success")
         await s.go("patient_home" if s.me.is_patient else "clinician_home")
 
     sign_in.on_click = do_login
     password.on_submit = do_login
 
-    demo_section: list[ft.Control] = []
-    accounts = {_account_key(a): a for a in s.cfg.demo_accounts}
-    if s.cfg.demo_mode and accounts:
-        cards = []
-        for key, role, name, description, icon in ROLE_CARDS:
-            if key not in accounts:
-                continue
-
-            async def quick(e, acc=accounts[key], role=role):
-                async with s.busy(e.control):
-                    try:
-                        s.me = await s.api.login(acc, C.DEMO_PASSWORD)
-                    except ApiError as err:
-                        error_text.value = _login_message(s, err)
-                        error_text.visible = True
-                        s.page.update()
-                        return
-                await s.go("patient_home" if s.me.is_patient else "clinician_home")
-                s.snack(f"Signed in as {s.me.full_name} ({role})", "success")
-
-            cards.append(
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Icon(icon, color=C.TEAL, size=28),
-                            ui.text(role, size=15, weight=ft.FontWeight.W_600),
-                            ui.text(name, size=12, color=C.MUTED),
-                            ui.text(description, size=12, color=C.MUTED),
-                            ft.TextButton("Open demo", icon=ft.Icons.ARROW_FORWARD, on_click=quick),
-                        ],
-                        spacing=4,
-                        horizontal_alignment=ft.CrossAxisAlignment.START,
-                    ),
-                    bgcolor=C.WHITE,
-                    border=ui.outline(1, C.LINE),
-                    border_radius=14,
-                    padding=16,
-                    expand=True,
-                )
-            )
-        demo_section = [
-            ui.divider(),
-            ui.section("TRY THE DEMO - FICTIONAL ACCOUNTS, NOTHING IS REAL"),
-            ft.Row(cards, spacing=12),
-        ]
-
-    offline = ft.Container()
-    if not s.cfg.demo_mode:
-        offline = ft.Container(
-            content=ft.Row(
-                [
-                    ft.Icon(ft.Icons.WIFI_OFF, color=C.AMBER, size=18),
-                    ui.text("The demo server is not reachable. Sign in against a running backend.", size=12, color=C.AMBER),
-                ],
-                spacing=8,
-            ),
-            bgcolor=C.AMBER_LIGHT,
-            padding=10,
-            border_radius=10,
-        )
-
-    left = ft.Column(
+    # Brand block: the logo tile, the wordmark and three short promises.
+    logo = ft.Container(
+        content=ft.Image(src=C.logo_file(), width=56, height=56, fit=ft.BoxFit.COVER),
+        border_radius=14,
+        clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+    )
+    brand = ft.Column(
         [
+            ft.Row([logo, ft.Text(C.PRODUCT_NAME, size=32, weight=ft.FontWeight.BOLD, color=C.NAVY)], spacing=12),
+            ft.Text(t("app.tagline"), size=15, color=C.MUTED),
             ft.Row(
                 [
-                    ft.Icon(ft.Icons.HEALTH_AND_SAFETY, color=C.TEAL, size=40),
-                    ft.Text(C.PRODUCT_NAME, size=34, weight=ft.FontWeight.BOLD, color=C.NAVY),
-                ],
-                spacing=12,
-            ),
-            ui.text(
-                "Patient-controlled permission for one document, one clinician, one purpose, one period. Every step leaves a record the patient can see.",
-                size=16,
-                color=C.MUTED,
-            ),
-            ft.Container(height=8),
-            ft.Row(
-                [
-                    ui.status_badge("verified", "Deny by default"),
-                    ui.status_badge("info", "One-time QR"),
-                    ui.status_badge("orange", "Revocable"),
+                    ui.status_badge("info", t("login.badge.deny")),
+                    ui.status_badge("verified", t("login.badge.qr")),
+                    ui.status_badge("pending", t("login.badge.revoke")),
                 ],
                 spacing=8,
                 wrap=True,
-                tight=True,
             ),
-            ft.Container(height=12),
             ft.Row(
                 [
                     ft.Icon(ft.Icons.LOCK, color=C.TEAL, size=18),
-                    ui.text(
-                        "Tokens expire and are stored hashed. This demo never uses real patient data.", size=12, color=C.MUTED
-                    ),
+                    ft.Text(t("login.tokens_note"), size=12, color=C.MUTED, expand=True),
                 ],
                 spacing=8,
             ),
+            _language_row(s),
         ],
-        spacing=10,
+        spacing=12,
         horizontal_alignment=ft.CrossAxisAlignment.START,
     )
 
     form = ft.Column(
-        [ui.title("Sign in"), email, password, error_text, sign_in, offline] + demo_section,
+        [ui.title(t("login.title")), email, password, error_text, sign_in],
         spacing=10,
         horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
     )
+    if not s.cfg.demo_mode:
+        form.controls.append(
+            ft.Container(
+                content=ft.Row(
+                    [
+                        ft.Icon(ft.Icons.WIFI_OFF, color=C.AMBER, size=18),
+                        ft.Text(t("login.offline"), size=12, color=C.AMBER, expand=True),
+                    ],
+                    spacing=8,
+                ),
+                bgcolor=C.AMBER_LIGHT,
+                padding=10,
+                border_radius=10,
+            )
+        )
+    accounts = {_account_key(a): a for a in s.cfg.demo_accounts}
+    if s.cfg.demo_mode and accounts:
+        form.controls += [ui.divider(), ui.section(t("login.demo_heading"))]
+        for key, role_key, name, icon in ROLE_CARDS:
+            if key in accounts:
+                form.controls.append(_demo_card(s, key, accounts[key], role_key, name, icon, error_text))
 
-    body = ft.Row(
-        [
-            ft.Container(content=left, expand=3, padding=24),
-            ft.Container(content=ui.card(form, padding=24, width=460), expand=4, alignment=ft.Alignment.CENTER),
-        ]
-        if s.is_wide()
-        else [ft.Container(content=ft.Column([left, form], spacing=20), expand=True, padding=16)],
-        spacing=10,
+    card_width = s.content_width(460)
+    if s.is_wide():
+        body = ft.Row(
+            [
+                ft.Container(content=brand, expand=3, padding=24),
+                ft.Container(content=ui.card(form, padding=24, width=card_width), expand=4),
+            ],
+            spacing=10,
+        )
+    else:
+        body = ft.Column(
+            [
+                ft.Container(content=brand, padding=ft.Padding(left=4, top=8, right=4, bottom=4)),
+                ui.card(form, padding=18, width=card_width),
+            ],
+            spacing=14,
+        )
+    return ft.Container(content=ft.Column([body], scroll=ft.ScrollMode.AUTO, expand=True), expand=True, padding=s.pad())
+
+
+def _language_row(s: Session) -> ft.Control:
+    """Compact language choice on the sign-in screen: a flag button per language."""
+    choices = []
+    for code, name in LANGUAGES:
+        active = code == s.lang
+        choices.append(
+            ft.Container(
+                content=ft.Row(
+                    [
+                        ft.Image(src=FLAG_FILES[code], width=20, height=15),
+                        ft.Text(code.upper(), size=12, weight=ft.FontWeight.W_700, color=C.NAVY if active else C.MUTED),
+                    ],
+                    spacing=6,
+                    tight=True,
+                ),
+                bgcolor=C.SOFT_MINT if active else C.PAPER,
+                border=ui.outline(1.5, C.NAVY if active else C.LINE),
+                border_radius=20,
+                padding=ft.Padding(left=10, top=6, right=12, bottom=6),
+                on_click=lambda e, code=code: s.page.run_task(s.set_language, code),
+                tooltip=name,
+            )
+        )
+    return ft.Row(choices, spacing=6, wrap=True)
+
+
+def _demo_card(s: Session, key: str, account: str, role_key: str, name: str, icon, error_text: ft.Text) -> ft.Control:
+    t = s.t
+
+    async def quick(e):
+        async with s.busy(e.control):
+            try:
+                s.me = await s.api.login(account, C.DEMO_PASSWORD)
+            except ApiError as err:
+                error_text.value = _login_message(s, err)
+                error_text.visible = True
+                s.page.update()
+                return
+        await s.go("patient_home" if s.me.is_patient else "clinician_home")
+        s.snack(t("login.signed_in_as_role", name=s.me.full_name, role=t(role_key)), "success")
+
+    return ui.card(
+        ft.Column(
+            [
+                ft.Row(
+                    [ft.Icon(icon, color=C.TEAL, size=26), ui.text(t(role_key), size=15, weight=ft.FontWeight.W_600)],
+                    spacing=10,
+                ),
+                ui.text(name, size=12, color=C.MUTED),
+                ui.text(t(f"login.role_desc.{key}"), size=12, color=C.MUTED),
+                ft.Row(
+                    [ft.TextButton(t("login.open_demo"), icon=ft.Icons.ARROW_FORWARD, on_click=quick)],
+                    alignment=ft.MainAxisAlignment.END,
+                ),
+            ],
+            spacing=3,
+        ),
+        padding=14,
     )
-    banner = ui.demo_banner(s.cfg.demo_banner) if s.cfg.demo_mode and s.cfg.demo_banner else ft.Container(height=0)
-    return ft.Column([banner, ft.Container(content=body, expand=True, alignment=ft.Alignment.CENTER)], spacing=0)
+
+
+def _login_message(s: Session, err: ApiError) -> str:
+    if err.code == str(ErrorCode.TOO_MANY_REQUESTS) and s.cfg.demo_mode:
+        return s.t("login.throttled_demo")
+    return s.error_message(err)

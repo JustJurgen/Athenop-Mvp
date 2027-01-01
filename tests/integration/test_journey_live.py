@@ -5,11 +5,10 @@ verify -> download -> revoke -> denied, plus a demo reset returning to a clean s
 """
 
 import pytest
-from django.core.management import call_command
-
 from athenop_shared.client import ApiClient
 from athenop_shared.enums import Decision
 from athenop_shared.rules import ApiError
+from django.core.management import call_command
 
 pytestmark = pytest.mark.django_db
 
@@ -93,11 +92,10 @@ def test_whole_journey_against_a_live_server(live_server, db, settings):
 def test_demo_reset_returns_to_clean_state(settings):
     from datetime import UTC, datetime, timedelta
 
-    from django.test.utils import override_settings
-
     from apps.accounts.models import User
     from apps.audit.models import AuditEvent
     from apps.consent.models import AccessRequest
+    from django.test.utils import override_settings
 
     with override_settings(DEMO_PASSWORD=PASSWORD):
         call_command("seed_demo", "--reset", verbosity=0)

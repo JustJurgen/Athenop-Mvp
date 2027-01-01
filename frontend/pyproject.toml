@@ -5,11 +5,14 @@ description = "AthenOp patient and clinician app (Flet: web, iOS, Android, deskt
 requires-python = ">=3.12"
 dependencies = [
     "flet==1.2.3",
-    "flet-web==1.2.3",
     "athenop_shared",
     "httpx>=0.27",
     "segno>=1.6",
 ]
+
+[project.optional-dependencies]
+# Only the one-command launcher needs the web server for the browser app; a packaged mobile app must not carry it.
+web = ["flet-web==1.2.3"]
 
 [tool.flet]
 org = "eu.athenop"
@@ -17,6 +20,11 @@ product = "AthenOp"
 company = "AthenOp"
 copyright = "AthenOp"
 base_url = "/app"
+
+[tool.flet.dev_packages]
+# `athenop_shared` is a local package (not on PyPI). It is installed as a ready-made wheel that
+# scripts/build_mobile.py builds first: the Python that `flet build` downloads cannot build it from source.
+athenop_shared = "../shared/dist/athenop_shared-0.1.0-py3-none-any.whl"
 
 [tool.flet.ios]
 bundle_id = "eu.athenop.app"
@@ -34,4 +42,14 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.ruff]
-line-length = 130
+line-length = 120
+target-version = "py312"
+extend-exclude = ["build"]  # `flet build` output: a whole Python distribution
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "W"]
+ignore = ["B008", "UP017"]
+
+[tool.ruff.lint.per-file-ignores]
+# The app's translation table holds four languages per line; wrapping them would make them harder to proofread.
+"athenop_app/i18n.py" = ["E501"]

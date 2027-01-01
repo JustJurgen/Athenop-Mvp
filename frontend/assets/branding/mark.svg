@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="AthenOp mark">
+  <!-- The AthenOp mark alone (sage #B8D8C8 on transparent), for use on dark backgrounds.
+       Geometry measured from branding/logo.jpg: outer triangle 126.3-505, inner cut-out, small triangle. -->
+  <path fill="#B8D8C8" fill-rule="evenodd" d="M319.5 126.3 523.5 505H115.6Zm0 162.4L211.5 505h216Z"/>
+  <path fill="#B8D8C8" d="M319.5 413.2 367.7 505H271.3Z"/>
+</svg>
