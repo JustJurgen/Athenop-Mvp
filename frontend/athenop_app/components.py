@@ -1,28 +1,43 @@
-"""Reusable widgets and theming. Every colour-coded state also has words and an icon (WCAG)."""
+"""Reusable widgets and theming. Every colour-coded state also has words and an icon (WCAG).
+
+Widgets that show a fixed text take `t`, the session's translation function (`s.t`).
+"""
 
 from __future__ import annotations
+
+from datetime import datetime
 
 import flet as ft
 
 from . import config as C
+from .i18n import S
 
 
 def make_theme(dark: bool = False) -> ft.Theme:
     light = not dark
     scheme = ft.ColorScheme(
-        primary=C.TEAL if light else "#7FD1C6",
+        primary=C.NAVY if light else C.MINT,
         on_primary=C.WHITE if light else C.NAVY,
-        primary_container=C.TEAL_LIGHT if light else "#0F4A46",
-        on_primary_container=C.TEAL_DARK if light else "#D6F0EC",
-        secondary=C.AMBER if light else "#E7B96A",
-        surface=C.WHITE if light else "#152A33",
-        on_surface=C.INK if light else "#E6EEEF",
-        on_surface_variant=C.MUTED if light else "#A9BCC3",
-        surface_container_low=C.PAPER if light else "#12262E",
-        outline=C.LINE if light else "#2F4651",
+        primary_container=C.TEAL_LIGHT if light else C.NAVY_SOFT,
+        on_primary_container=C.NAVY if light else C.SOFT_MINT,
+        secondary=C.TEAL if light else C.MINT,
+        surface=C.WHITE if light else "#152A3D",
+        on_surface=C.INK if light else "#E6EEF5",
+        on_surface_variant=C.MUTED if light else "#A9BCCD",
+        surface_container_low=C.PAPER if light else "#122538",
+        outline=C.LINE if light else "#2F4A62",
         error=C.RED if light else "#FFB4AB",
     )
-    return ft.Theme(color_scheme=scheme, use_material3=True, scaffold_bgcolor=C.PAPER if light else "#0E2229")
+    roomy = ft.ButtonStyle(padding=ft.Padding(left=20, top=14, right=20, bottom=14))  # comfortable to tap
+    return ft.Theme(
+        color_scheme=scheme,
+        use_material3=True,
+        font_family="Inter",  # the website's typeface; registered in Session.boot()
+        scaffold_bgcolor=C.PAPER if light else C.NAVY_DEEP,
+        button_theme=ft.ButtonTheme(style=roomy),
+        filled_button_theme=ft.FilledButtonTheme(style=roomy),
+        text_button_theme=ft.TextButtonTheme(style=roomy),
+    )
 
 
 def outline(width, color) -> ft.Border:
@@ -39,7 +54,12 @@ def button_row(*buttons: ft.Control, sm: int = 4) -> ft.ResponsiveRow:
 
 
 def full_width(control: ft.Control) -> ft.Row:
-    """Cards shrink-wrap by default; this makes a card span the available width."""
+    """Cards shrink-wrap by default; this makes a card span the available width, so its text wraps.
+
+    A Row gives a child without `expand` no maximum width (Flutter lays it out unbounded), so the card would
+    grow as wide as its longest line and run off a phone screen.
+    """
+    control.expand = True
     return ft.Row([control], expand=True)
 
 
@@ -66,7 +86,7 @@ def card(
     *,
     bgcolor: str = C.WHITE,
     padding: float = 16,
-    radius: float = 14,
+    radius: float = 16,
     border_color: str | None = C.LINE,
     on_click=None,
     width=None,
@@ -92,6 +112,7 @@ def info_row(icon: str, label: str, value: str, value_color: str | None = None) 
                     text(value, size=14, color=value_color or C.INK, weight=ft.FontWeight.W_500),
                 ],
                 spacing=1,
+                expand=True,
             ),
         ],
         spacing=12,
@@ -99,8 +120,8 @@ def info_row(icon: str, label: str, value: str, value_color: str | None = None) 
     )
 
 
-def status_badge(kind: str, label: str | None = None) -> ft.Container:
-    """kind: verified / denied / unknown / pending / active / revoked / expired / info."""
+def status_badge(kind: str, label: str) -> ft.Container:
+    """kind: verified / denied / unknown / pending / active / revoked / expired / info / orange."""
     palette = {
         "verified": (C.GREEN, C.GREEN_LIGHT, ft.Icons.CHECK_CIRCLE),
         "active": (C.GREEN, C.GREEN_LIGHT, ft.Icons.CHECK_CIRCLE),
@@ -110,12 +131,12 @@ def status_badge(kind: str, label: str | None = None) -> ft.Container:
         "unknown": (C.AMBER, C.AMBER_LIGHT, ft.Icons.HELP),
         "pending": (C.AMBER, C.AMBER_LIGHT, ft.Icons.SCHEDULE),
         "info": (C.TEAL, C.TEAL_LIGHT, ft.Icons.INFO),
-        "orange": (C.ORANGE, "#FFF0DD", ft.Icons.PERSON),
+        "orange": (C.ORANGE, C.ORANGE_LIGHT, ft.Icons.PERSON),
     }
     fg, bg, icon = palette.get(kind, palette["info"])
     return ft.Container(
         content=ft.Row(
-            [ft.Icon(icon, color=fg, size=16), ft.Text(label or kind.upper(), size=12, weight=ft.FontWeight.W_600, color=fg)],
+            [ft.Icon(icon, color=fg, size=16), ft.Text(label, size=12, weight=ft.FontWeight.W_600, color=fg)],
             spacing=6,
             tight=True,
         ),
@@ -125,23 +146,31 @@ def status_badge(kind: str, label: str | None = None) -> ft.Container:
     )
 
 
-def source_badge(source: str) -> ft.Container:
+def source_badge(t, source: str) -> ft.Container:
     """Origin is always shown in words, never by colour alone (T25)."""
     if source == "PROVIDER_ISSUED":
-        return status_badge("verified", "Clinician / clinic issued")
-    return status_badge("orange", "Uploaded by patient")
+        return status_badge("verified", t("source.PROVIDER_ISSUED"))
+    return status_badge("orange", t("source.PATIENT_UPLOADED"))
 
 
-def demo_banner(text_value: str) -> ft.Container:
+def source_text(t, document) -> str:
+    """The origin of a document in the visitor's language (the server label is English-only)."""
+    key = f"source.{getattr(document, 'source', None)}"
+    return t(key) if key in S else (getattr(document, "source_label", "") or "-")
+
+
+def demo_banner(t) -> ft.Container:
     return ft.Container(
         content=ft.Row(
             [
                 ft.Icon(ft.Icons.SCIENCE, color=C.NAVY, size=18),
-                ft.Text(text_value, size=12, weight=ft.FontWeight.W_700, color=C.NAVY, expand=True, no_wrap=False),
+                ft.Text(
+                    t("demo.banner"), size=12, weight=ft.FontWeight.W_700, color=C.NAVY, expand=True, no_wrap=False
+                ),
             ],
             spacing=8,
         ),
-        bgcolor="#FFE9A8",
+        bgcolor=C.AMBER_LIGHT,
         padding=ft.Padding(left=14, top=8, right=14, bottom=8),
         border_radius=0,
     )
@@ -160,19 +189,21 @@ def empty_state(icon: str, message: str, hint: str | None = None) -> ft.Containe
     )
 
 
-def error_state(message: str, on_retry=None) -> ft.Container:
+def error_state(t, message: str, on_retry=None) -> ft.Container:
     return card(
         ft.Column(
             [
                 ft.Row(
                     [
                         ft.Icon(ft.Icons.ERROR, color=C.RED, size=22),
-                        text("Something went wrong", size=15, weight=ft.FontWeight.W_600),
+                        text(t("common.error_title"), size=15, weight=ft.FontWeight.W_600),
                     ],
                     spacing=8,
                 ),
                 text(message, size=13, color=C.MUTED),
-                ft.TextButton("Try again", icon=ft.Icons.REFRESH, on_click=on_retry) if on_retry else ft.Container(),
+                ft.TextButton(t("common.try_again"), icon=ft.Icons.REFRESH, on_click=on_retry)
+                if on_retry
+                else ft.Container(),
             ],
             spacing=6,
         ),
@@ -181,16 +212,29 @@ def error_state(message: str, on_retry=None) -> ft.Container:
     )
 
 
-def loading(message: str = "Loading…") -> ft.Control:
+def loading(t, message: str | None = None) -> ft.Control:
     return ft.Column(
-        [ft.ProgressBar(), text(message, size=13, color=C.MUTED)], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=10
+        [ft.ProgressBar(), text(message or t("common.loading"), size=13, color=C.MUTED)],
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        spacing=10,
     )
 
 
 def primary_button(
-    label: str, on_click, *, icon: str | None = None, color: str = C.TEAL, disabled: bool = False, expand: bool = False
+    label: str, on_click, *, icon: str | None = None, color: str = C.NAVY, disabled: bool = False, expand: bool = False
 ) -> ft.Button:
-    return ft.Button(label, icon=icon, on_click=on_click, bgcolor=color, color=C.WHITE, disabled=disabled, expand=expand)
+    return ft.Button(
+        label, icon=icon, on_click=on_click, bgcolor=color, color=C.WHITE, disabled=disabled, expand=expand
+    )
+
+
+def secondary_button(label: str, on_click, *, icon: str | None = None) -> ft.Button:
+    """A quieter button on white: pale mint background, deep teal text."""
+    return ft.Button(label, icon=icon, on_click=on_click, bgcolor=C.SOFT_MINT, color=C.NAVY)
+
+
+def danger_button(label: str, on_click, *, icon: str | None = None) -> ft.Button:
+    return ft.Button(label, icon=icon, on_click=on_click, bgcolor=C.RED_LIGHT, color=C.RED)
 
 
 def result_banner(result: str, heading: str, body: str) -> ft.Container:
@@ -203,7 +247,8 @@ def result_banner(result: str, heading: str, body: str) -> ft.Container:
         content=ft.Column(
             [
                 ft.Row(
-                    [ft.Icon(icon, color=fg, size=30), ft.Text(heading, size=20, weight=ft.FontWeight.BOLD, color=fg)], spacing=10
+                    [ft.Icon(icon, color=fg, size=30), ft.Text(heading, size=20, weight=ft.FontWeight.BOLD, color=fg)],
+                    spacing=10,
                 ),
                 ft.Text(body, size=14, color=C.INK),
             ],
@@ -211,19 +256,32 @@ def result_banner(result: str, heading: str, body: str) -> ft.Container:
         ),
         bgcolor=bg,
         padding=20,
-        border_radius=14,
+        border_radius=16,
     )
 
 
-def timeline_item(event, viewer_is_patient: bool) -> ft.Container:
-    from athenop_shared.enums import EVENT_LABELS, REASON_MESSAGES
+def when(t, dt: datetime | None) -> str:
+    """A date and time in the session's language."""
+    if not dt:
+        return "-"
+    local = dt.astimezone()
+    month = t(
+        "month." + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][local.month - 1]
+    )
+    return f"{local.day} {month} {local.year}, {local.hour:02d}:{local.minute:02d}"
 
-    label = EVENT_LABELS.get(event.event_type, event.event_type.replace("_", " ").title())
+
+def timeline_item(t, event, viewer_is_patient: bool) -> ft.Container:
+    event_key = f"event.{event.event_type}"
+    label = t(event_key) if event_key in S else event.event_type.replace("_", " ").title()
     kind = "verified" if event.outcome == "SUCCESS" else ("denied" if event.outcome == "DENIED" else "unknown")
     icon = {"SUCCESS": ft.Icons.CHECK_CIRCLE, "DENIED": ft.Icons.CANCEL}.get(event.outcome, ft.Icons.HELP)
     fg = {"SUCCESS": C.GREEN, "DENIED": C.RED}.get(event.outcome, C.AMBER)
-    reason = REASON_MESSAGES.get(event.reason, "") if event.reason else ""
-    when = event.occurred_at.astimezone().strftime("%d %b %Y, %H:%M") if event.occurred_at else ""
+    reason_key = f"reason.{event.reason}"
+    reason = t(reason_key) if event.reason and reason_key in S else ""
+    actor = t("common.you") if viewer_is_patient and event.actor == "You" else event.actor
+    target = event.target or ""
+    caption = f"{actor} · {target}" if target else actor
     return ft.Container(
         content=ft.Row(
             [
@@ -238,16 +296,18 @@ def timeline_item(event, viewer_is_patient: bool) -> ft.Container:
                 ft.Column(
                     [
                         ft.Row(
-                            [ft.Text(label, size=14, weight=ft.FontWeight.W_600, color=C.INK), status_badge(kind, event.outcome)],
+                            [
+                                ft.Text(label, size=14, weight=ft.FontWeight.W_600, color=C.INK, expand=True),
+                                status_badge(kind, t(f"status.{event.outcome}")),
+                            ],
                             spacing=8,
                         ),
-                        text(f"{event.actor} · {event.target}", size=12, color=C.MUTED),
+                        text(caption, size=12, color=C.MUTED),
                         text(reason, size=12, color=C.MUTED, italic=True) if reason else ft.Container(height=0),
                     ],
                     spacing=2,
                     expand=True,
                 ),
-                text(when, size=11, color=C.MUTED),
             ],
             spacing=10,
             vertical_alignment=ft.CrossAxisAlignment.START,

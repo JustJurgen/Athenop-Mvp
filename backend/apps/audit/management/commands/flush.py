@@ -2,9 +2,8 @@
 inside the audit maintenance window (triggers lifted, then restored). Nothing else changes.
 """
 
-from django.core.management.commands.flush import Command as FlushCommand
-
 from apps.audit.services import audit_maintenance
+from django.core.management.commands.flush import Command as FlushCommand
 
 
 class Command(FlushCommand):

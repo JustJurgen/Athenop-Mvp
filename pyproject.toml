@@ -7,6 +7,11 @@ exclude = [".venv", "backend/var", "frontend/build", "frontend/src", "**/migrati
 select = ["E", "F", "I", "B", "UP", "W"]
 ignore = ["B008", "UP017"]
 
+[tool.ruff.lint.per-file-ignores]
+# Translation tables and the report generator hold long sentences; wrapping them would make them harder to proofread.
+"backend/apps/website/translations/*.py" = ["E501"]
+"scripts/make_report.py" = ["E501"]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 pythonpath = ["backend", "shared", "."]

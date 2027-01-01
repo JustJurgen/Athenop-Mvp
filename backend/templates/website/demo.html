@@ -1,36 +1,50 @@
 {% extends "website/base.html" %}
-{% block title %}Demo{% endblock %}
+{% load site_i18n %}
+{% block title %}{% t "demo.title" %}{% endblock %}
 {% block content %}
-<section class="block">
+<section class="section">
   <div class="wrap">
-    <h2>Try the demo in five minutes</h2>
-    <p class="sub">Everything is fictional: patients, clinics, documents and codes. Switch roles with one click inside the app and follow the script.</p>
-    {% if demo_password %}
-    <div class="note ok" style="margin-bottom:22px"><strong>Demo accounts</strong> (password <code>{{ demo_password }}</code>): patient@demo.test (Alex Example), clinician@demo.test (Dr. Sam Example), admin@demo.test (Robin Example, clinic admin). Clinic B accounts exist to show refusals.</div>
+    <div class="section-head">
+      <p class="eyebrow">{% t "nav.demo" %}</p>
+      <h2>{% t "demo.title" %}</h2>
+      <p class="lead">{% t "demo.sub" %}</p>
+      <div class="actions"><a class="btn btn-navy" href="{{ app_url }}">{% t "demo.app.cta" %}</a></div>
+    </div>
+    {% if SITE.demo_password %}
+    <p class="note" style="margin-bottom:28px">{% t "demo.accounts.s" password=SITE.demo_password %}</p>
     {% endif %}
     <div class="role-cards">
-      <a class="card" href="{{ app_url }}"><div class="ico">◉</div><h3>Patient</h3><small>Alex Example</small><p>Open the requests, approve one, show a verification code, review the activity and revoke.</p></a>
-      <a class="card" href="{{ app_url }}"><div class="ico">✚</div><h3>Clinician</h3><small>Dr. Sam Example, Example Clinic</small><p>Request exactly one document for one purpose, then verify the patient's code and download only that item.</p></a>
-      <a class="card" href="{{ app_url }}"><div class="ico">⚙</div><h3>Clinic admin</h3><small>Robin Example</small><p>See the clinic's append-only event log: every request, decision, check and refusal with its reason.</p></a>
+      {% for role in roles %}
+      <a class="role-card" href="{{ role.url }}">
+        <span class="ico" aria-hidden="true">
+          {% if role.key == "patient" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>
+          {% elif role.key == "clinician" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg>
+          {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>{% endif %}
+        </span>
+        <h3>{{ role.name }}</h3>
+        <p>{% t role.desc %}</p>
+        <span class="btn btn-ghost btn-sm">{% t "demo.open" role=role.name %}</span>
+      </a>
+      {% endfor %}
     </div>
-    <div class="two" style="margin-top:32px">
+    <div class="two" style="margin-top:48px">
       <div>
-        <h3>The script</h3>
-        <ol class="steps">
-          <li><b>Clinician requests the medication list</b><span>One patient, one document, one purpose, one expiry. Watch what the patient will see.</span></li>
-          <li><b>Switch role to the patient and approve</b><span>Read who is asking and until when. Approve creates exactly one permission.</span></li>
-          <li><b>Show a verification code</b><span>A one-time code with a five-minute countdown. Copy its token.</span></li>
-          <li><b>Switch role to the clinician and verify</b><span>Paste the token. The result is VERIFIED and only the permitted item is shown.</span></li>
-          <li><b>Show a second code, then revoke the permission</b><span>As the patient, create a new code, then revoke.</span></li>
-          <li><b>Verify the second code as the clinician</b><span>The result is DENIED: the patient has withdrawn the permission. Nothing is shown.</span></li>
-          <li><b>Open Activity as the patient, or Clinic events as the admin</b><span>Every step is there, with actor, time and outcome.</span></li>
+        <h3 style="font-size:1.35rem">{% t "demo.script.t" %}</h3>
+        <ol class="steps" style="margin-top:18px">
+          <li><b>{% t "demo.step.1.t" %}</b><span>{% t "demo.step.1.s" %}</span></li>
+          <li><b>{% t "demo.step.2.t" %}</b><span>{% t "demo.step.2.s" %}</span></li>
+          <li><b>{% t "demo.step.3.t" %}</b><span>{% t "demo.step.3.s" %}</span></li>
+          <li><b>{% t "demo.step.4.t" %}</b><span>{% t "status.verified" as v %}{% t "demo.step.4.s" status=v %}</span></li>
+          <li><b>{% t "demo.step.5.t" %}</b><span>{% t "demo.step.5.s" %}</span></li>
+          <li><b>{% t "demo.step.6.t" %}</b><span>{% t "status.denied" as d %}{% t "demo.step.6.s" status=d %}</span></li>
+          <li><b>{% t "demo.step.7.t" %}</b><span>{% t "demo.step.7.s" %}</span></li>
         </ol>
       </div>
       <div class="card">
-        <h3>Open the app</h3>
-        <p>The app runs in your browser and needs no installation. Use the "Open demo" buttons on the sign-in screen to enter as any role.</p>
-        <p style="margin-top:12px"><a class="btn primary" href="{{ app_url }}">Open the AthenOp app</a></p>
-        <p style="margin-top:14px; color:var(--muted); font-size:14px">The same code base builds for iOS and Android. The demo server can be reset by an administrator, which itself is recorded in the audit log.</p>
+        <h3>{% t "demo.app.t" %}</h3>
+        <p>{% t "demo.app.s" %}</p>
+        <p style="margin-top:18px"><a class="btn btn-navy" href="{{ app_url }}">{% t "demo.app.cta" %}</a></p>
+        <p class="note muted" style="margin-top:16px">{% t "demo.app.note" %}</p>
       </div>
     </div>
   </div>

@@ -34,7 +34,9 @@ async def test_timeout_maps_to_unavailable():
 
 async def test_error_contract_is_parsed_and_safe():
     def handler(request):
-        return httpx.Response(409, json={"error": "REQUEST_NOT_PENDING", "message": "This request was already decided."})
+        return httpx.Response(
+            409, json={"error": "REQUEST_NOT_PENDING", "message": "This request was already decided."}
+        )
 
     api = ApiClient("http://backend.invalid")
     await api._http.aclose()

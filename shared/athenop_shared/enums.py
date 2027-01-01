@@ -136,7 +136,7 @@ REASON_MESSAGES: dict[str, str] = {
     ReasonCode.WRONG_CLINICIAN: "This permission was given to a different clinician.",
     ReasonCode.NO_ACTIVE_MEMBERSHIP: "You no longer have an active role in this clinic.",
     ReasonCode.INTEGRITY_FAILED: "The document no longer matches its checksum. Nothing is shown.",
-    ReasonCode.REQUEST_REFUSED: "The request was refused: the clinic, the patient link or the document did not allow it.",
+    ReasonCode.REQUEST_REFUSED: "The request was refused: the clinic, the patient link or the document did not allow it.",  # noqa: E501
     ReasonCode.NO_VALID_GRANT: "No valid permission covers this document. Nothing is shown.",
     ReasonCode.GRANT_NOT_ACTIVE: "This permission is no longer active.",
     ReasonCode.SERVICE_UNAVAILABLE: "The service could not complete the check. Please try again.",

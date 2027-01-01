@@ -51,6 +51,7 @@ athenop/
 ├── backend/                Django LTS + DRF + knox (Argon2), apps: accounts, organisations, patients,
 │                           documents, consent, verification, audit, website (public pages)
 ├── frontend/athenop_app    Flet 1.x app: web (ASGI), iOS, Android, desktop from one code base
+├── frontend/assets         logo, app icon, splash, SVG flags, team photos (shared by website and app)
 ├── tests/integration       whole journey through the shared ApiClient against a live server
 ├── docs/decisions          architecture decision records (ADR-0001 .. ADR-0013)
 └── infra/                  Containerfiles, compose file and Caddyfile for the demo server
@@ -58,13 +59,60 @@ athenop/
 
 Database: SQLite by default (zero configuration). Set `DATABASE_URL=postgres://user:pass@host:5432/athenop` for PostgreSQL.
 
+## Branding, languages and team: replace files, not code
+
+Everything visual that you may want to change later lives in one folder, `frontend/assets/`. The website and
+the app both read it; nothing is drawn into the code.
+
+| What you want to change | Put this file | Then |
+| --- | --- | --- |
+| Logo (website header and footer, app start screen, app bar, sign-in screen) | `frontend/assets/branding/logo.png` (or `.webp`, `.jpg`, `.jpeg`; square, navy background) | Run `.venv/bin/python scripts/make_brand_assets.py` |
+| App icon, splash screen, website favicons, browser-tab icon, "Add to home screen" icons | generated from the logo by the same script | - |
+| The first screen a browser shows while the app loads | generated from the logo by the same script (`frontend/assets/index.html`, derived from Flet's own page) | - |
+| Team photo (About us) | `frontend/assets/team/<slug>.jpg` (or `.jpeg`, `.png`, `.webp`), where `<slug>` is the member's `slug` in `team.json` | Nothing: without a photo the card shows neat initials |
+| Team members (name, role, e-mail) | `backend/apps/website/team.json` (see below) | Nothing |
+
+`backend/apps/website/team.json` is a list with one object per member; only `slug` and `role` are required:
+
+```json
+{
+  "slug": "jurgen-paulus",
+  "name": "Jurgen Paulus",
+  "role": { "en": "Founder and venture lead", "nl": "Oprichter en venture lead", "fr": "Fondateur", "es": "Fundador" },
+  "email": "jurgen@example.org"
+}
+```
+
+- `slug`: unique; also the file name of the photo (`frontend/assets/team/jurgen-paulus.jpg`).
+- `name`: leave it empty (`""`) for a member who is not announced yet; the card then says "To be announced".
+- `role`: all four languages; the website shows the visitor's language and falls back to English.
+- `email`: optional; shown as a link only when filled in.
+
+The test suite checks the file (missing roles, unreadable JSON), so a typo shows up in `pytest`.
+
+The brand colours are defined once as CSS variables in `backend/static/website/site.css` and as constants in
+`frontend/athenop_app/config.py` (`#10243A` navy, `#8EE7C6` mint, `#F8F8F8` white).
+
+The website and the app are in English (default, `/`), Dutch (`/nl/`), French (`/fr/`) and Spanish (`/es/`).
+The choice is remembered in the cookie `athenop_lang`. Every visible text is a translation key; add or change a
+text in `backend/apps/website/translations/{en,nl,fr,es}.py` (website) or `frontend/athenop_app/i18n.py` (app).
+A missing text falls back to English, never to an empty string or a raw key; the tests check that all four
+files have the same keys. The language switcher uses SVG flags from `frontend/assets/flags/`.
+The app takes `?lang=nl` and opens straight into a demo role with `?role=patient`, `?role=clinician` or
+`?role=admin` (demo mode only).
+
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest          # 102 tests: pure rules, contract, API (T01-T25), website, live journey
+.venv/bin/python -m pytest          # 243 tests: pure rules, contract, API (T01-T25), website, app texts, live journey
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/python scripts/journey_smoke.py   # the same journey over HTTP against the running demo
 ```
+
+Screenshots and report are generated too, so they always match the current house style:
+`.venv/bin/python scripts/make_screenshots.py` (demo running, Playwright with Chromium) rewrites
+`docs/screenshots/`, and `python3 scripts/make_report.py <output.docx> docs/screenshots` (python-docx) builds the
+Dutch delivery and subsidy report from them.
 
 Coverage of the blueprint's acceptance tests: T01-T25 are implemented in `backend/apps/consent/tests/test_journey.py`, `test_login.py`, `shared/tests/*`, `frontend/tests/test_client.py` and `tests/integration/test_journey_live.py`. T22 (frontend has no Django) is enforced by `frontend/pyproject.toml`: the app depends only on `flet`, `httpx`, `segno` and `athenop_shared` (no Django, no database driver). T25 (origin shown in words) is visible on every document card.
 
@@ -80,26 +128,44 @@ Coverage of the blueprint's acceptance tests: T01-T25 are implemented in `backen
 
 Not claimed: clinical use, digital signatures, completed compliance review, camera scanning, medical-device functions. See the website's *Security & privacy* page.
 
-## Mobile builds (iOS / Android)
+## Mobile builds (Android / iOS)
 
-The app code is platform-neutral and the project is configured for packaging (`frontend/main.py` entry point,
-`[tool.flet]` with Android package `eu.athenop.app`, iOS bundle `eu.athenop.app`, INTERNET permission).
+The app code is platform-neutral. The packaging settings live in `frontend/pyproject.toml` (`[tool.flet]` with
+Android package `eu.athenop.app`, iOS bundle `eu.athenop.app`, INTERNET permission), the app icon and splash
+screen come from `frontend/assets/icon.png` and `splash.png` (generated from the logo), and the web server that
+the browser app needs is deliberately not part of a mobile package.
+
+A phone has no environment variables, so the backend address is written into the package at build time:
 
 ```bash
-cd frontend
-flet build apk --yes     # Android (Flet installs the Flutter SDK automatically)
-flet build ipa --yes     # iOS (macOS + Xcode + signing)
-flet build web           # optional static web bundle (the launcher serves the app via ASGI instead)
+ATHENOP_API_URL=https://demo.example.org python scripts/build_mobile.py apk --arch arm64-v8a   # Android
+ATHENOP_API_URL=https://demo.example.org python scripts/build_mobile.py ipa --ios-team-id XXXXXXXXXX   # iOS
 ```
 
-Prerequisites that Flet does not install for you: **Android SDK 36 with Build-Tools** (Android Studio or
-`sdkmanager "platforms;android-36" "build-tools;36.0.0"`) and JDK 17 for Android; Xcode for iOS.
-Set `ATHENOP_API_URL` at build time to the public API address (for example `https://demo.example.org`);
-packaged apps call that backend directly, so it must serve HTTPS with a valid certificate.
+The script builds the `athenop_shared` wheel (the Python that `flet build` downloads cannot build it from
+source), writes `frontend/athenop_app/build_config.py` (generated, never committed), runs `flet build` and
+prints the path of the `.apk` or `.ipa`. The backend must be reachable over HTTPS with a valid certificate,
+otherwise the script refuses to build.
 
-Status of this delivery: the browser app is verified end-to-end in Chromium (see the screenshots in
-`docs/screenshots/`). The iOS and Android builds were configured but **not executed** in the build
-sandbox (no Android SDK / Xcode available there). Run the commands above on a machine with the SDKs.
+Prerequisites, installed by you and not by the script:
+
+- Flutter SDK 3.50.4 on the PATH (the version Flet 1.2.3 is built against; `flutter --version`). Flet itself
+  also downloads a copy into `~/flutter/3.50.4` when it is not there yet.
+- JDK 17 or newer.
+- Android: the Android SDK with `platforms;android-36` and `build-tools;36.0.0` (Android Studio, or
+  `sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"`); Flutter installs the NDK it
+  needs (about 2 GB) on the first build. Count on roughly 6 GB of free disk and 10 to 20 minutes.
+- iOS: a Mac with Xcode and a signing team.
+
+Status of this delivery (January 2027): the Android build was taken through end to end in a constrained build
+sandbox (10 GB of disk, 8 GB of memory, no swap). Everything up to the native compilation step works: the
+Python app is packaged, the Flutter project and its dependencies resolve, the NDK is installed and every plugin
+configures. The last steps (compiling the small native library that `path_provider_android` and
+`shared_preferences_android` contain, then assembling the APK) did not fit in that sandbox, so **no APK was
+produced and the app has not been run on a phone**. On a machine with the prerequisites above and about 10 GB
+free, the single `build_mobile.py` command is the whole procedure; its first run downloads roughly 4 GB.
+The golden flow (request, VERIFIED, revoke, DENIED) is verified at phone size in the browser in English and
+Dutch with the same code a packaged app runs. The iOS build needs a Mac with Xcode and was not executed.
 
 ## Production notes
 

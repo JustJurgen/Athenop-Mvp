@@ -1,9 +1,12 @@
 {% extends "website/base.html" %}
-{% block title %}Page not found{% endblock %}
+{% load site_i18n %}
+{% block title %}{% if status == 404 %}{% t "error.404.t" %}{% elif status == 403 %}{% t "error.403.t" %}{% elif status == 429 %}{% t "error.429.t" %}{% else %}{% t "error.500.t" %}{% endif %}{% endblock %}
 {% block content %}
-<section class="block"><div class="wrap">
-  <h2>{% if status == 404 %}We could not find that page{% elif status == 403 %}That is not allowed{% elif status == 429 %}Too many requests{% else %}Something went wrong{% endif %}</h2>
-  <p class="sub">The address may have changed, or you may not have access. Nothing about other people's records is ever revealed by an error.</p>
-  <a class="btn primary" href="{% url 'website:home' %}">Back to the home page</a>
-</div></section>
+<section class="error-page">
+  <div>
+    <h2>{% if status == 404 %}{% t "error.404.t" %}{% elif status == 403 %}{% t "error.403.t" %}{% elif status == 429 %}{% t "error.429.t" %}{% else %}{% t "error.500.t" %}{% endif %}</h2>
+    <p class="lead">{% t "error.s" %}</p>
+    <a class="btn btn-navy" href="{% url 'website:home' %}">{% t "error.back" %}</a>
+  </div>
+</section>
 {% endblock %}

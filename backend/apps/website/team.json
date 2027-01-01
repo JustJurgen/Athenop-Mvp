@@ -1,0 +1,134 @@
+[
+  {
+    "slug": "jurgen-paulus",
+    "name": "Jurgen Paulus",
+    "role": {
+      "en": "Founder and venture lead",
+      "nl": "Oprichter en venture lead",
+      "fr": "Fondateur et responsable de l'entreprise",
+      "es": "Fundador y responsable de la empresa"
+    },
+    "email": ""
+  },
+  {
+    "slug": "technical-architect",
+    "name": "",
+    "role": {
+      "en": "Technical architect",
+      "nl": "Technisch architect",
+      "fr": "Architecte technique",
+      "es": "Arquitecto técnico"
+    },
+    "email": ""
+  },
+  {
+    "slug": "clinic-product-lead",
+    "name": "",
+    "role": {
+      "en": "Clinic product and workflow lead",
+      "nl": "Product- en workflowlead voor klinieken",
+      "fr": "Responsable produit et flux de travail des cliniques",
+      "es": "Responsable de producto y flujo de trabajo para clínicas"
+    },
+    "email": ""
+  },
+  {
+    "slug": "privacy-lead",
+    "name": "",
+    "role": {
+      "en": "Privacy lead, Belgium",
+      "nl": "Privacylead, België",
+      "fr": "Responsable de la vie privée, Belgique",
+      "es": "Responsable de privacidad, Bélgica"
+    },
+    "email": ""
+  },
+  {
+    "slug": "clinical-safety-adviser",
+    "name": "",
+    "role": {
+      "en": "Clinical safety adviser (part-time)",
+      "nl": "Klinisch veiligheidsadviseur (deeltijds)",
+      "fr": "Conseiller de sécurité clinique (à temps partiel)",
+      "es": "Asesor de seguridad clínica (a tiempo parcial)"
+    },
+    "email": ""
+  },
+  {
+    "slug": "data-protection-officer",
+    "name": "",
+    "role": {
+      "en": "Data protection officer, independent reviewer",
+      "nl": "Data protection officer, onafhankelijk reviewer",
+      "fr": "Délégué à la protection des données, réviseur indépendant",
+      "es": "Delegado de protección de datos, revisor independiente"
+    },
+    "email": ""
+  },
+  {
+    "slug": "backend-engineer",
+    "name": "",
+    "role": {
+      "en": "Backend engineer",
+      "nl": "Backend-ingenieur",
+      "fr": "Ingénieur back-end",
+      "es": "Ingeniero de back-end"
+    },
+    "email": ""
+  },
+  {
+    "slug": "product-designer",
+    "name": "",
+    "role": {
+      "en": "Product designer",
+      "nl": "Productontwerper",
+      "fr": "Designer produit",
+      "es": "Diseñador de producto"
+    },
+    "email": ""
+  },
+  {
+    "slug": "pilot-manager-belgium",
+    "name": "",
+    "role": {
+      "en": "Pilot manager, Belgium",
+      "nl": "Pilootmanager, België",
+      "fr": "Responsable de pilote, Belgique",
+      "es": "Responsable de piloto, Bélgica"
+    },
+    "email": ""
+  },
+  {
+    "slug": "regulatory-affairs-france",
+    "name": "",
+    "role": {
+      "en": "Regulatory affairs, France",
+      "nl": "Regulatory affairs, Frankrijk",
+      "fr": "Affaires réglementaires, France",
+      "es": "Asuntos regulatorios, Francia"
+    },
+    "email": ""
+  },
+  {
+    "slug": "regulatory-affairs-netherlands",
+    "name": "",
+    "role": {
+      "en": "Regulatory affairs, Netherlands",
+      "nl": "Regulatory affairs, Nederland",
+      "fr": "Affaires réglementaires, Pays-Bas",
+      "es": "Asuntos regulatorios, Países Bajos"
+    },
+    "email": ""
+  },
+  {
+    "slug": "clinic-partnerships",
+    "name": "",
+    "role": {
+      "en": "Clinic partnerships and relationships",
+      "nl": "Kliniekpartnerschappen en relaties",
+      "fr": "Partenariats et relations avec les cliniques",
+      "es": "Alianzas y relaciones con clínicas"
+    },
+    "email": ""
+  }
+]

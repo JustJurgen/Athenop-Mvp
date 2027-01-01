@@ -1,76 +1,87 @@
 {% extends "website/base.html" %}
-{% block title %}Investors and public funding{% endblock %}
+{% load site_i18n %}
+{% block title %}{% t "funding.title" %}{% endblock %}
 {% block content %}
-<section class="block">
+<section class="section">
   <div class="wrap">
-    <h2>For investors and public funders</h2>
-    <p class="sub">AthenOp turns a dated European duty into a narrow, provable product: consent evidence and interoperability on top of the systems clinics already use. This page shows what evaluators ask for and what the current MVP already demonstrates.</p>
-
-    <h3 style="margin-top:8px">What evaluators want, and what already exists</h3>
-    <div class="grid c4" style="margin:14px 0 28px">
-      <div class="card kpi"><b>102</b><span>automated tests, including every refused path</span></div>
-      <div class="card kpi"><b>5 min</b><span>from request to a refused check after revocation</span></div>
-      <div class="card kpi"><b>3</b><span>platforms from one code base: web, iOS, Android</span></div>
-      <div class="card kpi"><b>0</b><span>medical bytes on any ledger, by design</span></div>
+    <div class="section-head">
+      <p class="eyebrow">{% t "funding.what.t" %}</p>
+      <h2>{% t "funding.title" %}</h2>
+      <p class="lead">{% t "funding.sub" %}</p>
     </div>
-
-    <h3>The regulatory clock</h3>
-    <p style="color:var(--muted); margin:0 0 10px">European Health Data Space, Regulation (EU) 2025/327, as understood in October 2026.</p>
-    <div class="timeline">
-      {% for item in timeline %}<div><b>{{ item.date }}</b><span>{{ item.title }}</span><p>{{ item.text }}</p></div>{% endfor %}
+    <div class="kpis four">
+      <div class="kpi"><b>{{ SITE.tests }}</b><span>{% t "funding.kpi.tests.s" %}</span></div>
+      <div class="kpi"><b>5 min</b><span>{% t "funding.kpi.minutes.s" %}</span></div>
+      <div class="kpi"><b>3</b><span>{% t "funding.kpi.platforms.s" %}</span></div>
+      <div class="kpi"><b>0</b><span>{% t "funding.kpi.zero.s" %}</span></div>
     </div>
   </div>
 </section>
 
-<section class="block alt">
+<section class="section alt" style="padding-top:0">
   <div class="wrap">
-    <h3 style="font-size:26px">Funding routes and what they ask for</h3>
-    <p style="color:var(--muted)">Indicative figures from the AthenOp subsidy study of December 2026 (public programme data consulted 10 December 2026). Programmes, budgets and deadlines change: the official page is the only valid source before any application.</p>
+    <h3 style="font-size:1.35rem">{% t "funding.clock.t" %}</h3>
+    <p class="lead" style="margin:8px 0 28px;font-size:.95rem">{% t "funding.clock.s" %}</p>
+    <ol class="timeline six">
+      {% for item in timeline %}<li><b>{% t item.date %}</b><strong>{% t item.title %}</strong><p>{% t item.text %}</p></li>{% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h3 style="font-size:1.35rem">{% t "funding.routes.t" %}</h3>
+    <p class="lead" style="margin:8px 0 24px;font-size:.95rem">{% t "funding.routes.s" %}</p>
     <div class="table-scroll">
       <table class="data">
-        <thead><tr><th>Route</th><th>Region</th><th>Indicative amount</th><th>Indicative chance now</th><th>What the evaluator wants</th><th>What this MVP already shows</th></tr></thead>
+        <thead><tr>
+          <th scope="col">{% t "funding.th.route" %}</th><th scope="col">{% t "funding.th.region" %}</th>
+          <th scope="col">{% t "funding.th.amount" %}</th><th scope="col">{% t "funding.th.chance" %}</th>
+          <th scope="col">{% t "funding.th.wants" %}</th><th scope="col">{% t "funding.th.shows" %}</th>
+        </tr></thead>
         <tbody>
         {% for r in routes %}
           <tr>
-            <td><b>{{ r.name }}</b><a href="{{ r.source }}" rel="noopener" target="_blank">Official page</a></td>
-            <td>{{ r.region }}</td>
-            <td>{{ r.amount }}</td>
-            <td><span class="badge {% if 'Realistic' in r.chance %}ok{% elif 'Low' in r.chance %}no{% else %}wait{% endif %}">{{ r.chance }}</span></td>
-            <td>{{ r.wants }}</td>
-            <td>{{ r.shows }}</td>
+            <td data-label="{% t "funding.th.route" %}"><b>{{ r.name }}</b><a href="{{ r.source }}" rel="noopener" target="_blank">{% t "funding.official" %}</a></td>
+            <td data-label="{% t "funding.th.region" %}">{% t r.region %}</td>
+            <td data-label="{% t "funding.th.amount" %}">{% t r.amount %}</td>
+            <td data-label="{% t "funding.th.chance" %}"><span class="status status-{{ r.level }}">{% t r.chance %}</span></td>
+            <td data-label="{% t "funding.th.wants" %}">{% t r.wants %}</td>
+            <td data-label="{% t "funding.th.shows" %}">{% t r.shows %}</td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
-    <div class="note" style="margin-top:18px">Subsidies are co-financing, not revenue. Each programme needs its own cost book, and no grant counts as income until the agreement is signed. Percentages are prioritisation aids from the study, not predictions.</div>
+    <p class="note warn" style="margin-top:20px">{% t "funding.note" %}</p>
   </div>
 </section>
 
-<section class="block">
+<section class="section alt">
   <div class="wrap">
     <div class="two">
       <div>
-        <h3>Why the Flemish route comes first</h3>
-        <p style="color:var(--muted)">The three realistic tracks are Flemish because those instruments are designed for exactly this phase: a young innovative company with a small team. Every Flemish award then becomes evidence for the European files. Positioning matters: AthenOp is presented as compliance and interoperability tooling, not as a blockchain project.</p>
-        <ul class="check-list">
-          <li><b>Incorporate in Flanders early</b><span>The start-up support requires a company younger than two years in the Flemish Region.</span></li>
-          <li><b>Book the free innovation adviser meeting</b><span>Before applying, not after.</span></li>
-          <li><b>Strengthen the team</b><span>A clinical safety adviser and a privacy expert raise every dossier's odds.</span></li>
-          <li><b>Separate cost books per programme</b><span>State-aid rules forbid subsidising the same cost twice.</span></li>
+        <h3 style="font-size:1.35rem">{% t "funding.why.t" %}</h3>
+        <p class="lead" style="margin-top:12px;font-size:.95rem">{% t "funding.why.s" %}</p>
+        <ul class="check-list" style="margin-top:18px">
+          <li><b>{% t "funding.why.1.t" %}</b>{% t "funding.why.1.s" %}</li>
+          <li><b>{% t "funding.why.2.t" %}</b>{% t "funding.why.2.s" %}</li>
+          <li><b>{% t "funding.why.3.t" %}</b>{% t "funding.why.3.s" %}</li>
+          <li><b>{% t "funding.why.4.t" %}</b>{% t "funding.why.4.s" %}</li>
         </ul>
       </div>
       <div class="card">
-        <h3>Three scenarios from the study</h3>
-        <table class="data" style="border:0">
+        <h3>{% t "funding.scenarios.t" %}</h3>
+        <table style="width:100%;border-collapse:collapse;margin-top:10px">
           <tbody>
           {% for s in scenarios %}
-            <tr><td><b>{{ s.name }}</b>{{ s.routes }}</td><td style="white-space:nowrap"><b>{{ s.total }}</b><br><span style="color:var(--muted); font-size:13px">{{ s.covers }}</span></td></tr>
+            <tr><td style="padding:12px 0;border-bottom:1px solid var(--line);font-size:.9rem"><b style="display:block;color:var(--navy)">{% t s.name %}</b>{% t s.routes %}</td>
+            <td style="padding:12px 0 12px 12px;border-bottom:1px solid var(--line);font-size:.9rem;text-align:right"><b style="display:block;color:var(--navy);white-space:nowrap">{{ s.total }}</b><span style="color:var(--muted);font-size:.8rem">{% t s.covers %}</span></td></tr>
           {% endfor %}
           </tbody>
         </table>
-        <p style="margin-top:12px">All figures are indicative and assume successful applications.</p>
-        <a class="btn primary" href="{% url 'website:about' %}#enquiry">Talk to the team</a>
+        <p class="lead" style="font-size:.85rem;margin-top:12px">{% t "funding.scenarios.note" %}</p>
+        <p style="margin-top:16px"><a class="btn btn-navy" href="{% url 'website:about' %}#contact">{% t "funding.cta" %}</a></p>
       </div>
     </div>
   </div>
